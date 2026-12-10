@@ -1,0 +1,20 @@
+{
+  "product": "Anagnosis",
+  "version": "0.9.151",
+  "platform": "win32-x64",
+  "fileName": "Anagnosis-Setup-0.9.151-win-x64.exe",
+  "bytes": 143872,
+  "sha256": "c706b7ccdccb1b3791cc1123a3871997e14973edd1070d55393888f2b1303c1d",
+  "signed": false,
+  "smartScreenNote": "Unsigned build; Windows SmartScreen may display an unrecognized-app prompt ('More info' -> 'Run anyway') on downloaded binaries.",
+  "offline": true,
+  "requiresAccount": false,
+  "requiresNetwork": false,
+  "sourceCommit": "d8834080308e0127185c45e562595d7aaa92025b",
+  "sourceDirty": false,
+  "embeddedHashes": {
+    "app/app.bundle.js": "8992cec54394b82fe1406bc835b50b129f2d9701c68052ea6940ccc79e50e397",
+    "app/speed-reader.css": "58a6dd99363da89004248735103779f21559706b9e1ec831bcc0f3183bd95669",
+    "app/standalone.css": "fa911128a280e5611711b0905a45c7bb6463b1745eab42bdfb80d892c027510f"
+  }
+}
