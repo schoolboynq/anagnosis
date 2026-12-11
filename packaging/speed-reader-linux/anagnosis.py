@@ -25,6 +25,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -414,6 +415,14 @@ def js_result_to_string(webview, result) -> str:
     return ""
 
 
+def script_msg_to_string(js_result) -> str:
+    try:
+        val = js_result.get_js_value() if hasattr(js_result, "get_js_value") else js_result
+        return val.to_string() if hasattr(val, "to_string") else str(val)
+    except Exception:
+        return ""
+
+
 def hex_to_rgba(hex_str: str, fallback=(0.078, 0.149, 0.184, 1.0)):
     s = (hex_str or "").strip().lstrip("#")
     if len(s) == 6:
@@ -738,6 +747,7 @@ def run_self_test(share_dir: Path, report_path: Path) -> int:
     WebKit2 = stack["WebKit2"]
 
     state = {
+        "started": False,
         "hasDocumentSurface": False,
         "hasRenderedParagraphs": False,
         "hasWordStats": False,
@@ -785,7 +795,7 @@ def run_self_test(share_dir: Path, report_path: Path) -> int:
 
     def on_popup_msg(_ucm, js_result):
         try:
-            raw = js_result.get_js_value().to_string()
+            raw = script_msg_to_string(js_result)
             data = json.loads(raw)
             t = data.get("type")
             if t == "ready":
@@ -820,8 +830,9 @@ def run_self_test(share_dir: Path, report_path: Path) -> int:
         Gtk.main_quit()
 
     def check_both():
-        if not (loaded["reader"] and loaded["popup"]):
+        if state["started"] or not (loaded["reader"] and loaded["popup"]):
             return
+        state["started"] = True
 
         def on_reader_eval(wv, res, _data=None):
             raw = js_result_to_string(wv, res)
@@ -863,9 +874,18 @@ def run_self_test(share_dir: Path, report_path: Path) -> int:
                     state["popupOpenedWord"] = str(pinfo.get("word") or "")
                 except Exception:
                     pass
-                resp = send_ipc_message({"cmd": "PING"}, sock_file=test_sock)
-                state["ipcVerified"] = bool(resp and resp.get("ok") and resp.get("echo") == "PING")
-                GLib.timeout_add(300, lambda: (finish(), False)[1])
+                def probe_ipc():
+                    resp = send_ipc_message({"cmd": "PING"}, sock_file=test_sock)
+                    ok_ipc = bool(resp and resp.get("ok") and resp.get("echo") == "PING")
+
+                    def record_and_finish():
+                        state["ipcVerified"] = ok_ipc
+                        GLib.timeout_add(250, lambda: (finish(), False)[1])
+                        return False
+
+                    GLib.idle_add(record_and_finish)
+
+                threading.Thread(target=probe_ipc, daemon=True).start()
 
             eval_js(wv_popup, popup_test_js, on_popup_eval)
 
@@ -930,7 +950,10 @@ def run_self_test(share_dir: Path, report_path: Path) -> int:
         "browserExtensionBundled": True,
         "atspiAvailable": stack["Atspi"] is not None,
     }
-    report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    report_text = json.dumps(report, indent=2) + "\n"
+    report_path.write_text(report_text, encoding="utf-8")
+    if not ok:
+        print(report_text, file=sys.stderr)
     return 0 if ok else 4
 
 
@@ -1078,7 +1101,7 @@ class AnagnosisLinuxHost:
 
     def _on_popup_message(self, _ucm, js_result):
         try:
-            raw = js_result.get_js_value().to_string()
+            raw = script_msg_to_string(js_result)
             data = json.loads(raw)
         except Exception:
             return

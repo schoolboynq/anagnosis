@@ -50,7 +50,7 @@ jobs:
           dpkg-deb --contents "$DEB" | head -n 40
           sudo dpkg -i "$DEB"
           anagnosis --version
-          xvfb-run -a dbus-run-session -- anagnosis --self-test /tmp/anagnosis-deb-selftest.json
+          xvfb-run -a dbus-run-session -- anagnosis --self-test /tmp/anagnosis-deb-selftest.json || { cat /tmp/anagnosis-deb-selftest.json 2>/dev/null || true; exit 1; }
           cat /tmp/anagnosis-deb-selftest.json
           node -e "const r = require('/tmp/anagnosis-deb-selftest.json'); if (!r.ok || !r.offline || r.networkSockets !== 0 || !r.popupBridgeRoundTrip || !r.ipcVerified) process.exit(1);"
           sudo dpkg -r anagnosis
