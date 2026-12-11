@@ -1,0 +1,1170 @@
+/**
+ * Shared Passive RSVP Speed Reader Stylesheet (`speed-reader.css`).
+ *
+ * Consumes theme CSS custom properties (`--menu-bg`, `--menu-line`,
+ * `--menu-blur`, `--menu-shadow`, `--head-tone`, `--head-line`, `--lit-edge`,
+ * `--hair`, `--hair-strong`, `--ink`, `--ink-2`, `--ink-3`, `--mint`, `--gold`,
+ * `--tone-tool`, `--font`, `--serif`, `--mono`, `--radius-menu`, `--ease`) with
+ * WCAG AA (>= 4.5:1) dark-obsidian fallbacks for standalone use.
+ *
+ * Visual language:
+ *   - `--mint` for active reading & LOCKED at-rest ORP glyph, reticle ticks,
+ *     2 px left hairline, speaker mark, rail fill, and active switches;
+ *     `--gold` reserved strictly for scrubbing, transient 900 ms wheel/key speed telemetry,
+ *     active Down Controls / L/R Scrub spokes, and `set` (`◇`) controls;
+ *     `--tone-tool` for technical/sentinel header tags.
+ *   - Minimalist receding chrome (`opacity: 0.44` on header & footer while reading
+ *     or LOCKED; compass cues vanish on LOCKED); paused footer carries only the quiet
+ *     hint, compact latch toggle, and `◇ 300 wpm · 1w` settings trigger; sliders,
+ *     presets, `1 word | 2 words` underlined switch, and toggle switches live in the
+ *     downward inline drawer.
+ */
+
+/* Suppress browser text selection across the document for the life of an active RSVP overlay */
+html.hl-rsvp-lock,
+html.hl-rsvp-lock body,
+html.hl-rsvp-lock *,
+html.hl-rsvp-lock *::before,
+html.hl-rsvp-lock *::after {
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  user-select: none !important;
+}
+
+html.hl-rsvp-lock ::selection {
+  background: transparent !important;
+}
+
+/* Gently quiet underlying prose while RSVP overlay is mounted over it */
+.hl-rsvp-source-active {
+  opacity: 0.38;
+  transition: opacity 180ms ease;
+}
+
+/* CSS Custom Highlight API paint for the active word inside the underlying message */
+::highlight(hl-rsvp-word) {
+  background-color: rgba(164, 223, 192, 0.24);
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(164, 223, 192, 0.72);
+  text-underline-offset: 3px;
+}
+
+/* Quiet mint charging underline (400->2000 ms desktop, 110->320 ms touch) */
+.hl-rsvp-arm {
+  --rsvp-mint: var(--mint, #a4dfc0);
+  position: fixed;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--rsvp-mint);
+  box-shadow: 0 0 8px rgba(164, 223, 192, 0.48);
+  transform-origin: left center;
+  transform: scaleX(var(--arm-progress, 0));
+  pointer-events: none;
+  user-select: none;
+  z-index: var(--z-sheet, 70);
+  will-change: transform, opacity;
+}
+
+/* Main RSVP Overlay Card — 148 px inner content height (30 + 58 + 20 + 10 + 30) */
+.hl-rsvp {
+  --rsvp-bg: var(--menu-bg, rgba(20, 38, 47, 0.97));
+  --rsvp-line: var(--menu-line, rgba(164, 223, 192, 0.22));
+  --rsvp-blur: var(--menu-blur, blur(16px) saturate(1.2));
+  --rsvp-shadow: var(
+    --menu-shadow,
+    0 20px 48px rgba(0, 0, 0, 0.78),
+    0 0 0 1px rgba(164, 223, 192, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09)
+  );
+  --rsvp-head-bg: var(--head-tone, rgba(164, 223, 192, 0.04));
+  --rsvp-head-line: var(--head-line, rgba(164, 223, 192, 0.14));
+  --rsvp-lit-edge: var(
+    --lit-edge,
+    linear-gradient(
+      90deg,
+      transparent 4%,
+      rgba(164, 223, 192, 0.3) 30%,
+      rgba(164, 223, 192, 0.3) 70%,
+      transparent 96%
+    )
+  );
+  --rsvp-hair: var(--hair, rgba(231, 237, 233, 0.09));
+  --rsvp-hair-strong: var(--hair-strong, rgba(231, 237, 233, 0.18));
+  --rsvp-ink: var(--ink, #edf3ef);
+  --rsvp-muted: var(--ink-2, var(--muted, #aabcb5));
+  --rsvp-faint: var(--ink-3, #8a9c95);
+  --rsvp-mint: var(--mint, #a4dfc0);
+  --rsvp-gold: var(--gold, #dcc68e);
+  --rsvp-tone-tool: var(--tone-tool, #9cc6d8);
+  --rsvp-sans: var(
+    --font,
+    var(--font-sans, "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif)
+  );
+  --rsvp-serif: var(--serif, var(--font-serif, "Instrument Serif", Georgia, serif));
+  --rsvp-mono: var(
+    --mono,
+    var(--font-mono, "Geist Mono", ui-monospace, "Cascadia Mono", Consolas, monospace)
+  );
+  --rsvp-ease: var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
+  --rsvp-orp-x: 36%;
+
+  position: fixed;
+  width: min(520px, calc(100vw - 24px));
+  box-sizing: border-box;
+  border-radius: var(--radius-menu, 8px);
+  border: 1px solid var(--rsvp-line);
+  border-left: 2px solid rgba(164, 223, 192, 0.36);
+  border-left-color: color-mix(in srgb, var(--rsvp-mint) 36%, transparent);
+  background: var(--rsvp-bg);
+  color: var(--rsvp-ink);
+  font-family: var(--rsvp-sans);
+  box-shadow: var(--rsvp-shadow);
+  -webkit-backdrop-filter: var(--rsvp-blur);
+  backdrop-filter: var(--rsvp-blur);
+  z-index: var(--z-sheet, 70);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  outline: none;
+  animation: hl-rsvp-enter 140ms var(--rsvp-ease);
+}
+
+/* Specular 1 px top `--lit-edge` hairline */
+.hl-rsvp::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  border-radius: inherit;
+  background: var(--rsvp-lit-edge);
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* Leading-ellipsis condensed paths shift ORP reticle to 46% so parent folder never clips left */
+.hl-rsvp[data-leading-ellipsis="true"] {
+  --rsvp-orp-x: 46%;
+}
+
+/* Mint left hairline while reading; Gold left hairline + border exclusively while scrubbing */
+.hl-rsvp[data-state="reading"] {
+  border-left-color: var(--rsvp-mint);
+}
+
+.hl-rsvp[data-state="scrubbing"] {
+  border-color: rgba(220, 198, 142, 0.38);
+  border-color: color-mix(in srgb, var(--rsvp-gold) 38%, transparent);
+  border-left-color: var(--rsvp-gold);
+}
+
+@keyframes hl-rsvp-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hl-rsvp *,
+.hl-rsvp *::before,
+.hl-rsvp *::after {
+  box-sizing: border-box;
+}
+
+/* 1. Top Header Strip (30 px fixed — speaker mark, speaker name, tag, state, position, close) */
+.hl-rsvp-head {
+  height: 30px;
+  padding: 0 8px 0 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--rsvp-head-bg);
+  border-bottom: 1px solid var(--rsvp-head-line);
+  font-size: 11.5px;
+  line-height: 1;
+  color: var(--rsvp-muted);
+  transition: opacity 180ms var(--rsvp-ease);
+}
+
+/* Header and footer recede to 0.44 opacity while reading or LOCKED */
+.hl-rsvp[data-state="reading"] .hl-rsvp-head {
+  opacity: 0.44;
+}
+
+.hl-rsvp-head-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+
+/* 5x5 px 1 px-radius square speaker mark */
+.hl-rsvp-speaker-mark {
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  flex: none;
+  background: var(--rsvp-mint);
+  opacity: 0.72;
+  transition: background-color 120ms ease, box-shadow 120ms ease, opacity 120ms ease;
+}
+
+.hl-rsvp[data-state="reading"] .hl-rsvp-speaker-mark {
+  opacity: 1;
+  box-shadow: 0 0 6px rgba(164, 223, 192, 0.55);
+}
+
+.hl-rsvp[data-state="scrubbing"] .hl-rsvp-speaker-mark {
+  background: var(--rsvp-gold);
+  opacity: 1;
+  box-shadow: 0 0 6px rgba(220, 198, 142, 0.55);
+}
+
+.hl-rsvp[data-sentinel="true"] .hl-rsvp-speaker-mark {
+  background: var(--rsvp-tone-tool);
+  opacity: 0.95;
+}
+
+.hl-rsvp-speaker {
+  font-family: var(--rsvp-sans);
+  font-size: 12px;
+  font-weight: 560;
+  color: var(--rsvp-ink);
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 1;
+}
+
+.hl-rsvp-token-tag {
+  font-family: var(--rsvp-mono);
+  font-size: 9.5px;
+  font-weight: 560;
+  letter-spacing: 0.04em;
+  padding: 2px 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(156, 198, 216, 0.36);
+  border-color: color-mix(in srgb, var(--rsvp-tone-tool) 38%, transparent);
+  background: rgba(156, 198, 216, 0.09);
+  background: color-mix(in srgb, var(--rsvp-tone-tool) 10%, transparent);
+  color: var(--rsvp-tone-tool);
+  flex: none;
+}
+
+.hl-rsvp-token-tag[hidden] {
+  display: none !important;
+}
+
+.hl-rsvp[data-sentinel="true"] .hl-rsvp-token-tag {
+  border-color: rgba(156, 198, 216, 0.42);
+  border-color: color-mix(in srgb, var(--rsvp-tone-tool) 44%, transparent);
+  background: rgba(156, 198, 216, 0.12);
+  background: color-mix(in srgb, var(--rsvp-tone-tool) 12%, transparent);
+  color: var(--rsvp-tone-tool);
+}
+
+.hl-rsvp-state-label {
+  font-family: var(--rsvp-sans);
+  font-weight: 450;
+  font-size: 11.5px;
+  color: var(--rsvp-muted);
+  white-space: nowrap;
+  flex: none;
+}
+
+.hl-rsvp[data-state="scrubbing"] .hl-rsvp-state-label,
+.hl-rsvp[data-throttling="true"] .hl-rsvp-state-label {
+  color: var(--rsvp-gold);
+}
+
+.hl-rsvp[data-sentinel="true"] .hl-rsvp-state-label {
+  color: var(--rsvp-tone-tool);
+}
+
+.hl-rsvp-head-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.hl-rsvp-position {
+  font-family: var(--rsvp-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--rsvp-muted);
+  white-space: nowrap;
+}
+
+.hl-rsvp-close {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--rsvp-muted);
+  font-family: var(--rsvp-sans);
+  font-size: 15px;
+  line-height: 1;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: color 100ms ease, background-color 100ms ease;
+}
+
+.hl-rsvp-close:hover {
+  color: var(--rsvp-ink);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.hl-rsvp-close:focus-visible {
+  outline: 1.5px solid var(--rsvp-mint);
+  outline-offset: 1px;
+}
+
+/* 2. Focal Reticle Reading Stage (58 px fixed height — framed by top & bottom reticle hairlines) */
+.hl-rsvp-stage {
+  position: relative;
+  height: 58px;
+  width: 100%;
+  overflow: hidden;
+  cursor: ew-resize;
+  background:
+    radial-gradient(
+      ellipse 60% 84% at var(--rsvp-orp-x) 50%,
+      rgba(164, 223, 192, 0.045),
+      transparent 74%
+    ),
+    color-mix(in srgb, var(--rsvp-bg) 95%, #060c0f);
+}
+
+/* Faded horizontal reticle framing rails across top and bottom of focal stage (Plates 1–3) */
+.hl-rsvp-stage::before,
+.hl-rsvp-stage::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--rsvp-hair-strong) 14%,
+    var(--rsvp-hair-strong) 86%,
+    transparent
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.hl-rsvp-stage::before {
+  top: 0;
+}
+
+.hl-rsvp-stage::after {
+  bottom: 0;
+}
+
+.hl-rsvp[data-state="paused"] .hl-rsvp-stage,
+.hl-rsvp[data-state="done"] .hl-rsvp-stage {
+  cursor: pointer;
+}
+
+/* Top and bottom ORP reticle ticks anchored on the horizontal reticle rails */
+.hl-rsvp-reticle-top,
+.hl-rsvp-reticle-bot {
+  position: absolute;
+  left: var(--rsvp-orp-x);
+  width: 1.5px;
+  height: 6px;
+  transform: translateX(-50%);
+  background: var(--rsvp-mint);
+  opacity: 0.72;
+  pointer-events: none;
+  z-index: 2;
+  transition: opacity 100ms ease, background-color 100ms ease;
+}
+
+.hl-rsvp-reticle-top {
+  top: 0;
+  border-radius: 0 0 1px 1px;
+}
+
+.hl-rsvp-reticle-bot {
+  bottom: 0;
+  border-radius: 1px 1px 0 0;
+}
+
+.hl-rsvp[data-state="scrubbing"] .hl-rsvp-reticle-top,
+.hl-rsvp[data-state="scrubbing"] .hl-rsvp-reticle-bot {
+  background: var(--rsvp-gold);
+  opacity: 0.92;
+}
+
+.hl-rsvp[data-orp="off"] .hl-rsvp-reticle-top,
+.hl-rsvp[data-orp="off"] .hl-rsvp-reticle-bot {
+  opacity: 0.24;
+}
+
+/* Hide ORP reticle ticks immediately when displaying a semantic block sentinel */
+.hl-rsvp[data-sentinel="true"] .hl-rsvp-reticle-top,
+.hl-rsvp[data-sentinel="true"] .hl-rsvp-reticle-bot {
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
+}
+
+/* Edge-gutter directional micro-cues inside 58 px stage (0 px height shift) */
+.hl-rsvp-wheel-cues {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 120ms var(--rsvp-ease);
+}
+
+.hl-rsvp[data-wheel][data-wheel-cues="visible"] .hl-rsvp-wheel-cues {
+  opacity: 1;
+  visibility: visible;
+}
+
+.hl-rsvp-wheel-cue {
+  position: absolute;
+  font-family: var(--rsvp-mono);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--rsvp-faint);
+  opacity: 0.72;
+  white-space: nowrap;
+  transition: color 100ms ease, opacity 100ms ease;
+}
+
+.hl-rsvp-wheel-cue-up {
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.hl-rsvp-wheel-cue-down {
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.hl-rsvp-wheel-cue-left {
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.hl-rsvp-wheel-cue-right {
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* Up Lock highlights in --mint; Down Controls & L/R Scrub highlight in --gold strictly when active */
+.hl-rsvp[data-wheel="up"] .hl-rsvp-wheel-cue-up {
+  color: var(--rsvp-mint);
+  opacity: 1;
+}
+
+.hl-rsvp[data-wheel="down"] .hl-rsvp-wheel-cue-down,
+.hl-rsvp[data-wheel="left"] .hl-rsvp-wheel-cue-left,
+.hl-rsvp[data-wheel="right"] .hl-rsvp-wheel-cue-right {
+  color: var(--rsvp-gold);
+  opacity: 1;
+}
+
+/* Sub-pixel ORP Word Line: pivot wrapper midpoint is pinned at left: var(--rsvp-orp-x) */
+.hl-rsvp-word {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--rsvp-sans);
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  color: var(--rsvp-ink);
+  font-kerning: normal;
+}
+
+@media (max-width: 700px) {
+  .hl-rsvp-word {
+    font-size: 24px;
+  }
+}
+
+.hl-rsvp-word[data-long="true"] {
+  font-size: 22px;
+}
+
+.hl-rsvp-word[data-very-long="true"] {
+  font-size: 18px;
+}
+
+/* Technical tokens (paths, URLs, condensed SHAs, IDs, inline code) render in Geist Mono */
+.hl-rsvp-word[data-technical="true"]:not([data-sentinel="true"]) {
+  font-family: var(--rsvp-mono);
+  font-size: 18.5px;
+  letter-spacing: -0.01em;
+}
+
+@media (max-width: 700px) {
+  .hl-rsvp-word[data-technical="true"]:not([data-sentinel="true"]) {
+    font-size: 16px;
+  }
+}
+
+.hl-rsvp-word[data-technical="true"][data-very-long="true"]:not([data-sentinel="true"]) {
+  font-size: 15.5px;
+}
+
+.hl-rsvp-pivot-wrap {
+  position: absolute;
+  left: var(--rsvp-orp-x);
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-block;
+  white-space: pre;
+}
+
+.hl-rsvp-pre {
+  position: absolute;
+  right: 100%;
+  top: 0;
+  white-space: pre;
+  text-align: right;
+}
+
+/* Mint ORP pivot glyph for reading & paused; Gold strictly while scrubbing */
+.hl-rsvp-pivot {
+  display: inline-block;
+  color: var(--rsvp-mint);
+  font-weight: 500;
+}
+
+.hl-rsvp[data-state="scrubbing"] .hl-rsvp-pivot {
+  color: var(--rsvp-gold);
+}
+
+.hl-rsvp[data-orp="off"] .hl-rsvp-pivot {
+  color: var(--rsvp-ink);
+  font-weight: 400;
+}
+
+.hl-rsvp-post {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  white-space: pre;
+  text-align: left;
+}
+
+/* Centered `--tone-tool` semantic sentinel card (`[CODE · ts] 18 lines · fenced block`) */
+.hl-rsvp-sentinel-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 28px);
+  white-space: nowrap;
+}
+
+.hl-rsvp-sentinel-card[hidden],
+.hl-rsvp-word[data-sentinel="true"] .hl-rsvp-pivot-wrap {
+  display: none !important;
+}
+
+.hl-rsvp-sentinel-badge {
+  font-family: var(--rsvp-mono);
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0.02em;
+  padding: 3px 9px;
+  border-radius: 4px;
+  border: 1px solid rgba(156, 198, 216, 0.42);
+  background: rgba(156, 198, 216, 0.11);
+  color: var(--rsvp-tone-tool);
+}
+
+.hl-rsvp-sentinel-detail {
+  font-family: var(--rsvp-mono);
+  font-size: 12.5px;
+  color: var(--rsvp-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 3. Dedicated Whisper Lane (20 px fixed height strictly below reticle stage — Plates 2, 3D, 3E, 4B) */
+.hl-rsvp-whisper-lane {
+  height: 20px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--rsvp-sans);
+  font-size: 11.5px;
+  line-height: 1;
+  color: var(--rsvp-muted);
+  overflow: hidden;
+}
+
+.hl-rsvp-whisper-lane[data-mono="true"] {
+  font-family: var(--rsvp-mono);
+  font-size: 10.5px;
+}
+
+/* Hidden while reading without collapsing 20 px height -> 0 px stage jump on pause! */
+.hl-rsvp[data-state="reading"] .hl-rsvp-whisper-lane {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.hl-rsvp-whisper {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hl-rsvp-whisper strong {
+  color: var(--rsvp-ink);
+  font-weight: 600;
+}
+
+/* 4. Interactive Progress Scrub Rail (10 px band centering 3 px track + >= 24 px touch hit band) */
+.hl-rsvp-rail {
+  position: relative;
+  height: 10px;
+  padding: 0 12px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+/* 10 px + 8 px top + 8 px bottom = 26 px (>= 24 px touch scrub target) */
+.hl-rsvp-rail::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -8px;
+  bottom: -8px;
+  z-index: 2;
+}
+
+.hl-rsvp-rail-track {
+  position: relative;
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--rsvp-hair);
+  overflow: visible;
+}
+
+.hl-rsvp-rail-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(164, 223, 192, 0.52), var(--rsvp-mint));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--rsvp-mint) 52%, transparent), var(--rsvp-mint));
+  transform-origin: left center;
+  transform: scaleX(var(--rsvp-progress, 0));
+  transition: transform 55ms linear;
+}
+
+.hl-rsvp[data-state="scrubbing"] .hl-rsvp-rail-fill {
+  background: linear-gradient(90deg, rgba(220, 198, 142, 0.52), var(--rsvp-gold));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--rsvp-gold) 52%, transparent), var(--rsvp-gold));
+}
+
+.hl-rsvp-rail-thumb {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--rsvp-progress, 0) * 100%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--rsvp-mint);
+  box-shadow: 0 0 7px rgba(164, 223, 192, 0.65);
+  pointer-events: none;
+  opacity: 0.45;
+  transition: opacity 120ms ease, background-color 120ms ease, transform 120ms ease;
+  z-index: 3;
+}
+
+.hl-rsvp[data-state="paused"] .hl-rsvp-rail-thumb,
+.hl-rsvp[data-state="done"] .hl-rsvp-rail-thumb {
+  opacity: 1;
+}
+
+.hl-rsvp[data-state="scrubbing"] .hl-rsvp-rail-thumb {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.15);
+  background: var(--rsvp-gold);
+  box-shadow: 0 0 9px rgba(220, 198, 142, 0.85);
+}
+
+/* 5. Minimalist Receding Footer (30 px fixed -> 30 + 58 + 20 + 10 + 30 = 148 px) */
+.hl-rsvp-bar {
+  height: 30px;
+  padding: 0 10px 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--rsvp-head-bg);
+  border-top: 1px solid var(--rsvp-head-line);
+  font-size: 11.5px;
+  transition: opacity 180ms var(--rsvp-ease);
+}
+
+/* Footer dims to 0.44 while reading or LOCKED, lifting to 1.0 during transient wheel/key speed telemetry */
+.hl-rsvp[data-state="reading"]:not([data-throttling="true"]) .hl-rsvp-bar {
+  opacity: 0.44;
+}
+
+.hl-rsvp-hud {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+  font-family: var(--rsvp-sans);
+  font-size: 11.5px;
+  line-height: 1.2;
+  color: var(--rsvp-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hl-rsvp[data-throttling="true"] .hl-rsvp-hud,
+.hl-rsvp[data-state="scrubbing"] .hl-rsvp-hud {
+  font-family: var(--rsvp-mono);
+  font-size: 11px;
+  color: var(--rsvp-gold);
+}
+
+/* Mini gold speed gauge inside footer during transient wheel/key speed telemetry (900 ms decay) */
+.hl-rsvp-throttle-meter {
+  width: 48px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(220, 198, 142, 0.22);
+  overflow: hidden;
+  flex: none;
+}
+
+.hl-rsvp-throttle-meter[hidden] {
+  display: none !important;
+}
+
+.hl-rsvp-throttle-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--rsvp-gold);
+  transform-origin: left center;
+  transform: scaleX(var(--rsvp-throttle-ratio, 0.22));
+}
+
+.hl-rsvp-hud-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hl-rsvp-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.hl-rsvp-btn {
+  appearance: none;
+  border: 1px solid var(--rsvp-hair);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--rsvp-muted);
+  font-family: var(--rsvp-mono);
+  font-size: 10.5px;
+  line-height: 1;
+  height: 21px;
+  min-width: 21px;
+  padding: 0 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: background-color 100ms ease, color 100ms ease, border-color 100ms ease;
+}
+
+.hl-rsvp-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--rsvp-ink);
+  border-color: var(--rsvp-hair-strong);
+}
+
+.hl-rsvp-btn:focus-visible {
+  outline: 1.5px solid var(--rsvp-mint);
+  outline-offset: 1px;
+}
+
+.hl-rsvp-btn[aria-pressed="true"],
+.hl-rsvp-btn[aria-expanded="true"] {
+  background: rgba(164, 223, 192, 0.12);
+  background: color-mix(in srgb, var(--rsvp-mint) 14%, transparent);
+  color: var(--rsvp-mint);
+  border-color: rgba(164, 223, 192, 0.38);
+  border-color: color-mix(in srgb, var(--rsvp-mint) 40%, transparent);
+}
+
+/* `◇ 300 wpm · 1w` settings trigger carrying a hollow `--gold` diamond */
+.hl-rsvp-set-trigger {
+  border-color: transparent;
+  background: transparent;
+  padding: 0 5px;
+  color: var(--rsvp-muted);
+}
+
+.hl-rsvp-set-trigger:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--rsvp-hair);
+}
+
+.hl-rsvp-set-diamond {
+  width: 6px;
+  height: 6px;
+  border: 1.25px solid var(--rsvp-gold);
+  transform: rotate(45deg);
+  flex: none;
+  display: inline-block;
+}
+
+.hl-rsvp-wpm {
+  font-family: var(--rsvp-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--rsvp-ink);
+}
+
+.hl-rsvp[data-throttling="true"] .hl-rsvp-wpm {
+  color: var(--rsvp-gold);
+}
+
+/* Touch escape row (Copy message + Select text) shown on touch sessions when paused */
+.hl-rsvp-touch-bar {
+  display: none;
+  height: 30px;
+  padding: 0 10px 0 12px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid var(--rsvp-hair);
+  background: rgba(10, 20, 25, 0.38);
+  font-size: 11px;
+  color: var(--rsvp-faint);
+}
+
+.hl-rsvp[data-touch="true"]:not([data-state="reading"]) .hl-rsvp-touch-bar {
+  display: flex;
+}
+
+.hl-rsvp-touch-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hl-rsvp-touch-actions .hl-rsvp-btn {
+  font-family: var(--rsvp-sans);
+  font-size: 11px;
+  height: 22px;
+  padding: 0 8px;
+  color: var(--rsvp-ink);
+}
+
+/* 6. Downward Inline Settings Drawer */
+.hl-rsvp-drawer {
+  padding: 10px 12px 11px;
+  border-top: 1px solid var(--rsvp-head-line);
+  background: rgba(10, 20, 25, 0.56);
+  display: grid;
+  gap: 9px;
+  font-size: 12px;
+  max-height: min(260px, calc(100vh - 188px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.hl-rsvp-drawer[hidden] {
+  display: none !important;
+}
+
+.hl-rsvp-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hl-rsvp-field-label {
+  color: var(--rsvp-muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.hl-rsvp-field-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.hl-rsvp-range-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  max-width: 280px;
+}
+
+.hl-rsvp-range-wrap input[type="range"] {
+  flex: 1;
+  min-width: 72px;
+  accent-color: var(--rsvp-mint);
+  cursor: pointer;
+}
+
+.hl-rsvp-presets {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+}
+
+.hl-rsvp-preset {
+  appearance: none;
+  border: 1px solid var(--rsvp-hair);
+  background: transparent;
+  color: var(--rsvp-muted);
+  font-family: var(--rsvp-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: color 100ms ease, border-color 100ms ease, background-color 100ms ease;
+}
+
+.hl-rsvp-preset:hover {
+  color: var(--rsvp-ink);
+  border-color: var(--rsvp-hair-strong);
+}
+
+.hl-rsvp-preset[aria-pressed="true"] {
+  color: var(--rsvp-mint);
+  border-color: rgba(164, 223, 192, 0.42);
+  border-color: color-mix(in srgb, var(--rsvp-mint) 44%, transparent);
+  background: rgba(164, 223, 192, 0.1);
+  background: color-mix(in srgb, var(--rsvp-mint) 12%, transparent);
+}
+
+.hl-rsvp-range-val {
+  font-family: var(--rsvp-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--rsvp-muted);
+  min-width: 52px;
+  text-align: right;
+  flex: none;
+}
+
+/* Two-way underlined mode switch (`1 word` | `2 words`) */
+.hl-rsvp-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hl-rsvp-mode-btn {
+  appearance: none;
+  border: 0;
+  border-bottom: 1.5px solid transparent;
+  background: transparent;
+  color: var(--rsvp-muted);
+  font-family: var(--rsvp-sans);
+  font-size: 12px;
+  padding: 2px 1px 3px;
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+
+.hl-rsvp-mode-btn:hover {
+  color: var(--rsvp-ink);
+}
+
+.hl-rsvp-mode-btn[aria-pressed="true"] {
+  color: var(--rsvp-ink);
+  border-bottom-color: var(--rsvp-mint);
+}
+
+.hl-rsvp-mode-btn:focus-visible,
+.hl-rsvp-preset:focus-visible,
+.hl-rsvp-switch:focus-visible {
+  outline: 1.5px solid var(--rsvp-mint);
+  outline-offset: 2px;
+}
+
+/* Sliding-node switch (`30x16 px` track + `10x10 px` sliding `--mint` node) */
+.hl-rsvp-switch {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--rsvp-ink);
+  font-family: var(--rsvp-sans);
+  font-size: 11.5px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.hl-rsvp-switch-track {
+  position: relative;
+  width: 30px;
+  height: 16px;
+  border-radius: 999px;
+  border: 1px solid var(--rsvp-hair-strong);
+  background: rgba(255, 255, 255, 0.05);
+  transition: background-color 140ms var(--rsvp-ease), border-color 140ms var(--rsvp-ease);
+  flex: none;
+}
+
+.hl-rsvp-switch-node {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--rsvp-muted);
+  transition: transform 140ms var(--rsvp-ease), background-color 140ms var(--rsvp-ease);
+}
+
+.hl-rsvp-switch[aria-checked="true"] .hl-rsvp-switch-track {
+  border-color: rgba(164, 223, 192, 0.46);
+  border-color: color-mix(in srgb, var(--rsvp-mint) 48%, transparent);
+  background: rgba(164, 223, 192, 0.14);
+  background: color-mix(in srgb, var(--rsvp-mint) 16%, transparent);
+}
+
+.hl-rsvp-switch[aria-checked="true"] .hl-rsvp-switch-node {
+  transform: translateX(14px);
+  background: var(--rsvp-mint);
+}
+
+.hl-rsvp-scheme-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.hl-rsvp-scheme-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid var(--rsvp-hair-strong);
+  flex: none;
+}
+
+.hl-rsvp-scheme-select {
+  height: 22px;
+  padding: 0 22px 0 7px;
+  border-radius: 4px;
+  border: 1px solid var(--rsvp-hair-strong);
+  background: rgba(12, 22, 27, 0.85);
+  color: var(--rsvp-ink);
+  font-family: var(--rsvp-sans);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.hl-rsvp-scheme-select:focus-visible {
+  outline: 1.5px solid var(--rsvp-mint);
+  outline-offset: 1px;
+}
+
+.hl-rsvp-drawer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--rsvp-hair);
+}
+
+.hl-rsvp-drawer-actions .hl-rsvp-btn {
+  font-family: var(--rsvp-sans);
+  font-size: 11px;
+  height: 22px;
+  padding: 0 8px;
+}
+
+/* `prefers-reduced-motion: reduce` disables all transitions & animations */
+@media (prefers-reduced-motion: reduce) {
+  .hl-rsvp,
+  .hl-rsvp *,
+  .hl-rsvp *::before,
+  .hl-rsvp *::after,
+  .hl-rsvp-arm,
+  .hl-rsvp-source-active {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Screen-reader polite status region */
+.hl-rsvp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

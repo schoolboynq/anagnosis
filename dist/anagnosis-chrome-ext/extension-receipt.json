@@ -1,0 +1,18 @@
+{
+  "product": "Anagnosis Chrome / Edge Extension",
+  "version": "0.12.1",
+  "manifestVersion": 3,
+  "standalone": true,
+  "offline": true,
+  "requiresDesktopApp": false,
+  "zipFile": "Anagnosis-Chrome-Extension-0.12.1.zip",
+  "zipBytes": 159550,
+  "zipSha256": "e6585c4c87cc8dd480732eecf1474880560c84e2dd504b04ee1c5df1e84ef45b",
+  "files": {
+    "background.js": "8f5f7aad4b25dfd51ed55356275a52082913e593a88a1999fcc63e27fc3f28ad",
+    "content.js": "3491c754b32dba1b476f89e50c966f5210f861d9dfd5068f2012b293211494b1",
+    "content.css": "cd1ef4cff08935e76008e83828e71d94052855dfe7ba858172ec82ef3ea5d74a",
+    "popup.js": "e0f177b41cf3b14f0e0e72b432d7bc14d9f83aa48b638429a31e02e24d9982c9",
+    "reader.js": "07b1b44d3e42dc8edb961e6572df59f23d0364aaa7d535b88fba9e70b96dd1e5"
+  }
+}

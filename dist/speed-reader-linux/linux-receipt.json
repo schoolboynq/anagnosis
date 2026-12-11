@@ -1,0 +1,28 @@
+{
+  "product": "Anagnosis",
+  "version": "0.12.1",
+  "platform": "linux-any",
+  "architectures": [
+    "x86_64",
+    "arm64"
+  ],
+  "offline": true,
+  "requiresAccount": false,
+  "requiresNetwork": false,
+  "backgroundTrayHost": true,
+  "browserExtensionBundled": true,
+  "sourceCommit": "4ff43394cc8e126fddf0bc3609c1e05877081b1e",
+  "sourceDirty": false,
+  "packages": {
+    "tarGz": {
+      "fileName": "Anagnosis-0.12.1-linux.tar.gz",
+      "bytes": 321371,
+      "sha256": "307758043108ed2d84a806a6cf8b43d17df721ddf60cb92563a933ea57b40c9d"
+    },
+    "deb": {
+      "fileName": "anagnosis_0.12.1_all.deb",
+      "bytes": 320506,
+      "sha256": "3254c6cfce5fdef036c4653a51c085a096647af7dab7638f627855c851247cc9"
+    }
+  }
+}
