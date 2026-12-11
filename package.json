@@ -1,1 +1,18 @@
-{"devDependencies":{"esbuild":"^0.28.2"},"name":"anagnosis","private":true,"type":"module","version":"0.10.0"}
+{
+  "name": "anagnosis",
+  "version": "0.11.0",
+  "description": "Offline RSVP speed reader for web pages, desktop harnesses, and long-form agent output.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:extension": "node scripts/build-extension.mjs",
+    "build:win": "node scripts/package-speed-reader-win.mjs",
+    "build": "node scripts/package-speed-reader-win.mjs",
+    "test": "node --test tests/anagnosis.test.mjs",
+    "scrub": "node scripts/release-scrub.mjs --tracked ."
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

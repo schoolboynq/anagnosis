@@ -30,6 +30,7 @@ internal sealed class PopupForm : Form
 
     public event Action<OverlayInteractionMode> InteractionModeChanged;
     public event Action PopupClosed;
+    public event Action<Color> AccentColorChanged;
 
     [DllImport("user32.dll")]
     private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
@@ -272,6 +273,16 @@ internal sealed class PopupForm : Form
                 return;
             }
 
+            if (type == "theme")
+            {
+                Color bg = ParseHexColor(ExtractJsonString(raw, "cardBg"), Color.FromArgb(20, 38, 47));
+                Color accent = ParseHexColor(ExtractJsonString(raw, "readAccent"), Color.FromArgb(164, 223, 192));
+                BackColor = bg;
+                try { _webView.DefaultBackgroundColor = bg; } catch { }
+                if (AccentColorChanged != null) AccentColorChanged(accent);
+                return;
+            }
+
             if (type == "resize")
             {
                 int nextH = ExtractJsonInt(raw, "height", DefaultHeight);
@@ -328,6 +339,24 @@ internal sealed class PopupForm : Form
             }
         }
         catch { }
+    }
+
+    private static Color ParseHexColor(string hex, Color fallback)
+    {
+        if (string.IsNullOrWhiteSpace(hex)) return fallback;
+        string s = hex.Trim().TrimStart('#');
+        if (s.Length != 6) return fallback;
+        try
+        {
+            int r = Convert.ToInt32(s.Substring(0, 2), 16);
+            int g = Convert.ToInt32(s.Substring(2, 2), 16);
+            int b = Convert.ToInt32(s.Substring(4, 2), 16);
+            return Color.FromArgb(r, g, b);
+        }
+        catch
+        {
+            return fallback;
+        }
     }
 
     private static string EscapeJson(string value)

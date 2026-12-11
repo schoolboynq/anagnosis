@@ -12,6 +12,7 @@ internal sealed class ChargingBarForm : Form
     private const int SW_SHOWNOACTIVATE = 4;
 
     private float _progress;
+    private Color _accentColor = Color.FromArgb(164, 223, 192);
 
     [DllImport("user32.dll")]
     private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
@@ -22,9 +23,15 @@ internal sealed class ChargingBarForm : Form
         StartPosition = FormStartPosition.Manual;
         ShowInTaskbar = false;
         TopMost = true;
-        Size = new Size(56, 3);
+        Size = new Size(60, 4);
         BackColor = Color.FromArgb(14, 26, 32);
         DoubleBuffered = true;
+    }
+
+    public Color AccentColor
+    {
+        get { return _accentColor; }
+        set { _accentColor = value; if (Visible) Invalidate(); }
     }
 
     protected override bool ShowWithoutActivation
@@ -68,14 +75,18 @@ internal sealed class ChargingBarForm : Form
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
-        using (SolidBrush track = new SolidBrush(Color.FromArgb(24, 46, 56)))
+        using (SolidBrush track = new SolidBrush(Color.FromArgb(18, 34, 42)))
         {
             e.Graphics.FillRectangle(track, 0, 0, Width, Height);
         }
-        int fillW = Math.Max(2, (int)Math.Round(Width * _progress));
-        using (SolidBrush mint = new SolidBrush(Color.FromArgb(164, 223, 192)))
+        using (Pen border = new Pen(Color.FromArgb(65, _accentColor)))
         {
-            e.Graphics.FillRectangle(mint, 0, 0, fillW, Height);
+            e.Graphics.DrawRectangle(border, 0, 0, Width - 1, Height - 1);
+        }
+        int innerW = Math.Max(2, (int)Math.Round((Width - 2) * _progress));
+        using (SolidBrush fill = new SolidBrush(_accentColor))
+        {
+            e.Graphics.FillRectangle(fill, 1, 1, innerW, Math.Max(1, Height - 2));
         }
     }
 }

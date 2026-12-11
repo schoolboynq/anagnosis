@@ -201,9 +201,63 @@ export function createProfileSettingsStore({
   };
 }
 
+const SKIP_TEXT_ANCESTOR_TAGS = new Set([
+  "SCRIPT",
+  "STYLE",
+  "NOSCRIPT",
+  "TEMPLATE",
+  "SVG",
+  "TEXTAREA",
+  "OPTION",
+]);
+
+const BLOCK_SEPARATOR_TAGS = new Set([
+  "P",
+  "DIV",
+  "LI",
+  "H1",
+  "H2",
+  "H3",
+  "H4",
+  "H5",
+  "H6",
+  "BLOCKQUOTE",
+  "PRE",
+  "TR",
+  "DT",
+  "DD",
+  "SECTION",
+  "ARTICLE",
+  "HEADER",
+  "FOOTER",
+  "FIGCAPTION",
+]);
+
+function closestBlockAncestor(node, root) {
+  let cur = node?.parentElement ?? null;
+  while (cur && cur !== root) {
+    if (BLOCK_SEPARATOR_TAGS.has(cur.tagName)) return cur;
+    cur = cur.parentElement;
+  }
+  return root;
+}
+
+function isHiddenOrNonProseTextNode(node, root) {
+  let cur = node?.parentElement ?? null;
+  while (cur && cur !== root) {
+    if (SKIP_TEXT_ANCESTOR_TAGS.has(cur.tagName)) return true;
+    if (cur.hidden) return true;
+    if (cur.getAttribute?.("aria-hidden") === "true") return true;
+    cur = cur.parentElement;
+  }
+  return false;
+}
+
 /**
- * Collect cumulative `Text` node character spans inside `element` matching
- * `element.textContent` 1:1.
+ * Collect cumulative visible `Text` node character spans inside `element`,
+ * skipping non-prose tags (`<script>`, `<style>`, `<svg>`, hidden nodes) and
+ * inserting `\n\n` boundaries between distinct block ancestors so adjacent
+ * headings/paragraphs never glue words together.
  */
 export function collectTextNodeSpans(element, doc = element?.ownerDocument) {
   if (!element || !doc) return { fullText: "", spans: [] };
@@ -211,13 +265,28 @@ export function collectTextNodeSpans(element, doc = element?.ownerDocument) {
   const spans = [];
   let cursor = 0;
   let fullText = "";
+  let prevBlock = null;
   let current = walker.nextNode();
   while (current) {
     const val = current.nodeValue ?? "";
-    const len = val.length;
-    spans.push({ node: current, start: cursor, end: cursor + len });
-    fullText += val;
-    cursor += len;
+    if (val.length > 0 && !isHiddenOrNonProseTextNode(current, element)) {
+      const blk = closestBlockAncestor(current, element);
+      if (
+        prevBlock &&
+        blk !== prevBlock &&
+        fullText.length > 0 &&
+        !/\s$/.test(fullText) &&
+        !/^\s/.test(val)
+      ) {
+        fullText += "\n\n";
+        cursor += 2;
+      }
+      const len = val.length;
+      spans.push({ node: current, start: cursor, end: cursor + len });
+      fullText += val;
+      cursor += len;
+      if (/\S/.test(val)) prevBlock = blk;
+    }
     current = walker.nextNode();
   }
   return { fullText, spans };
@@ -285,7 +354,11 @@ export function resolveWordAtPoint(surfaceEl, clientX, clientY) {
   let hitOffset = 0;
 
   if (typeof doc.caretPositionFromPoint === "function") {
-    const pos = doc.caretPositionFromPoint(clientX, clientY);
+    const rootNode = surfaceEl.getRootNode?.();
+    const pos =
+      rootNode && rootNode !== doc && rootNode.nodeType === 11
+        ? doc.caretPositionFromPoint(clientX, clientY, { shadowRoots: [rootNode] })
+        : doc.caretPositionFromPoint(clientX, clientY);
     if (pos?.offsetNode) {
       hitNode = pos.offsetNode;
       hitOffset = pos.offset ?? 0;
@@ -298,7 +371,38 @@ export function resolveWordAtPoint(surfaceEl, clientX, clientY) {
     }
   }
 
-  if (!hitNode || !surfaceEl.contains(hitNode)) return null;
+  if (!hitNode || !surfaceEl.contains(hitNode)) {
+    // Fallback for complex layouts / Shadow DOM / caret miss: scan spans whose bounding box contains (clientX, clientY)
+    let fallbackBest = null;
+    for (const seg of spans) {
+      if (!/\S/.test(seg.node.nodeValue || "")) continue;
+      const r = createRangeForCharSpan(doc, spans, seg.start, seg.end);
+      const box = r?.getBoundingClientRect?.();
+      if (!box || (box.width <= 0 && box.height <= 0)) continue;
+      const dx = clientX < box.left ? box.left - clientX : clientX > box.right ? clientX - box.right : 0;
+      const dy = clientY < box.top ? box.top - clientY : clientY > box.bottom ? clientY - box.bottom : 0;
+      if (dx <= 18 && dy <= 14) {
+        const dist = Math.hypot(dx, dy);
+        if (!fallbackBest || dist < fallbackBest.dist) {
+          const frac = box.width > 0 ? Math.max(0, Math.min(1, (clientX - box.left) / box.width)) : 0;
+          const approxOff = seg.start + Math.round(frac * Math.max(0, seg.end - seg.start - 1));
+          const tokIdx = findTokenIndexAtOffset(tokens, approxOff);
+          if (tokIdx >= 0) {
+            fallbackBest = {
+              tokenIndex: tokIdx,
+              token: tokens[tokIdx],
+              rect: box,
+              dist,
+              fullText,
+              spans,
+              tokens,
+            };
+          }
+        }
+      }
+    }
+    return fallbackBest;
+  }
 
   let globalOffset = -1;
   if (hitNode.nodeType === 3 /* TEXT_NODE */) {
@@ -307,7 +411,9 @@ export function resolveWordAtPoint(surfaceEl, clientX, clientY) {
     globalOffset = seg.start + hitOffset;
   } else if (hitNode.nodeType === 1 /* ELEMENT_NODE */) {
     const child = hitNode.childNodes?.[hitOffset] ?? hitNode.childNodes?.[hitOffset - 1] ?? null;
-    const seg = spans.find((s) => s.node === child || (child?.contains && child.contains(s.node)));
+    const seg =
+      spans.find((s) => s.node === child || (child?.contains && child.contains(s.node))) ??
+      spans.find((s) => hitNode.contains?.(s.node));
     if (!seg) return null;
     globalOffset = seg.start;
   } else {
@@ -335,7 +441,7 @@ export function resolveWordAtPoint(surfaceEl, clientX, clientY) {
       if (r.width <= 0 && r.height <= 0) continue;
       const dx = clientX < r.left ? r.left - clientX : clientX > r.right ? clientX - r.right : 0;
       const dy = clientY < r.top ? r.top - clientY : clientY > r.bottom ? clientY - r.bottom : 0;
-      if (dx <= 14 && dy <= 10) {
+      if (dx <= 18 && dy <= 14) {
         const dist = Math.hypot(dx, dy);
         if (!best || dist < best.dist) {
           best = { tokenIndex: idx, token: tok, rect: r, dist, fullText, spans, tokens };
@@ -349,7 +455,7 @@ export function resolveWordAtPoint(surfaceEl, clientX, clientY) {
 
 /**
  * Extract the speaker or document title associated with `surfaceEl` across
- * Viewer, Chrome Companion, and Standalone shells (Plates 1–3).
+ * desktop, browser extension, and embedded reader shells.
  */
 export function resolveSpeakerLabel(surfaceEl, doc = surfaceEl?.ownerDocument) {
   if (!surfaceEl) return "Reader";
@@ -1766,6 +1872,46 @@ export function createSpeedReaderController(options = {}) {
       },
     });
 
+    let schemeSelect = null;
+    let schemeSwatch = null;
+    let schemeRow = null;
+    const schemePicker = options.schemePicker;
+    if (schemePicker && Array.isArray(schemePicker.schemes) && schemePicker.schemes.length > 0) {
+      const currentSchemeId = schemePicker.getSchemeId?.() || "default";
+      schemeSwatch = el(doc, "span", { class: "hl-rsvp-scheme-swatch", "aria-hidden": "true" });
+      schemeSelect = el(
+        doc,
+        "select",
+        {
+          id: "hl-rsvp-scheme-select",
+          class: "hl-rsvp-scheme-select",
+          "aria-label": "Colour scheme",
+          onchange: (ev) => {
+            const nextId = ev.target?.value || "default";
+            schemePicker.setSchemeId?.(nextId);
+            if (schemeSwatch && typeof schemePicker.getGradient === "function") {
+              schemeSwatch.style.background = schemePicker.getGradient(nextId);
+            }
+          },
+        },
+        schemePicker.schemes.map((s) => {
+          const opt = el(doc, "option", { value: s.id, text: s.name });
+          if (s.id === currentSchemeId) opt.selected = true;
+          return opt;
+        }),
+      );
+      schemeSelect.value = currentSchemeId;
+      if (typeof schemePicker.getGradient === "function") {
+        schemeSwatch.style.background = schemePicker.getGradient(currentSchemeId);
+      }
+      schemeRow = el(doc, "div", { class: "hl-rsvp-field" }, [
+        el(doc, "span", { class: "hl-rsvp-field-label", text: "Colour scheme" }),
+        el(doc, "div", { class: "hl-rsvp-field-right" }, [
+          el(doc, "div", { class: "hl-rsvp-scheme-wrap" }, [schemeSwatch, schemeSelect]),
+        ]),
+      ]);
+    }
+
     drawer.append(
       el(doc, "div", { class: "hl-rsvp-field" }, [
         el(doc, "span", { class: "hl-rsvp-field-label", text: "Speed" }),
@@ -1810,6 +1956,7 @@ export function createSpeedReaderController(options = {}) {
         el(doc, "span", { class: "hl-rsvp-field-label", text: "Code & tables" }),
         el(doc, "div", { class: "hl-rsvp-field-right" }, [switchCode.btn]),
       ]),
+      ...(schemeRow ? [schemeRow] : []),
       el(doc, "div", { class: "hl-rsvp-drawer-actions" }, [
         el(doc, "div", { class: "hl-rsvp-field", style: "gap:8px" }, [
           el(doc, "span", { class: "hl-rsvp-field-label", text: "ORP anchor tint" }),
@@ -2572,8 +2719,12 @@ export function createSpeedReaderController(options = {}) {
         switchPunct,
         switchCode,
         switchOrp,
+        schemeSelect,
+        schemeSwatch,
       },
     };
+
+    options.onCardMounted?.(card);
 
     syncSettingsControls();
     renderStage();
@@ -2606,11 +2757,33 @@ export function createSpeedReaderController(options = {}) {
     if (ev.pointerType !== "touch" && ev.button !== 0) return;
     if (ev.isPrimary === false) return;
     if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return;
-    const target = ev.target instanceof win.Element ? ev.target : ev.target?.parentElement;
+    const rawTarget =
+      (typeof ev.composedPath === "function" ? ev.composedPath()[0] : null) ?? ev.target;
+    const target = rawTarget?.nodeType === 1 ? rawTarget : rawTarget?.parentElement;
     if (!target || target.closest(INTERACTIVE_IGNORE_SELECTOR)) return;
 
-    const existingSel = String(win.getSelection?.() ?? "").trim();
-    if (existingSel.length > 0) return;
+    const sel = win.getSelection?.();
+    const existingSel = String(sel ?? "").trim();
+    if (existingSel.length > 0 && sel?.rangeCount > 0) {
+      let insideExistingSel = false;
+      try {
+        const rects = sel.getRangeAt(0).getClientRects?.() ?? [];
+        for (const r of rects) {
+          if (
+            ev.clientX >= r.left - 4 &&
+            ev.clientX <= r.right + 4 &&
+            ev.clientY >= r.top - 4 &&
+            ev.clientY <= r.bottom + 4
+          ) {
+            insideExistingSel = true;
+            break;
+          }
+        }
+      } catch {
+        insideExistingSel = true;
+      }
+      if (insideExistingSel) return;
+    }
 
     const surface = resolveSurface(target);
     if (!surface) return;
@@ -2805,6 +2978,17 @@ export function createSpeedReaderController(options = {}) {
     updateSettings(patch) {
       rebuildUnitsPreservingToken(patch);
       return { ...settings };
+    },
+    syncScheme(schemeId, gradient) {
+      if (active?.dom?.schemeSelect) {
+        active.dom.schemeSelect.value = schemeId;
+      }
+      if (active?.dom?.schemeSwatch && gradient) {
+        active.dom.schemeSwatch.style.background = gradient;
+      }
+      if (active?.card) {
+        options.onCardMounted?.(active.card);
+      }
     },
     destroy() {
       if (destroyed) return;

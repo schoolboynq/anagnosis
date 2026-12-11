@@ -123,7 +123,7 @@ html.hl-rsvp-lock * {
   animation: hl-rsvp-enter 140ms var(--rsvp-ease);
 }
 
-/* Specular 1 px top `--lit-edge` hairline matching `.hl-menu::before` (F1) */
+/* Specular 1 px top `--lit-edge` hairline */
 .hl-rsvp::before {
   content: "";
   position: absolute;
@@ -682,6 +682,7 @@ html.hl-rsvp-lock * {
   width: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, rgba(164, 223, 192, 0.52), var(--rsvp-mint));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--rsvp-mint) 52%, transparent), var(--rsvp-mint));
   transform-origin: left center;
   transform: scaleX(var(--rsvp-progress, 0));
   transition: transform 55ms linear;
@@ -689,6 +690,7 @@ html.hl-rsvp-lock * {
 
 .hl-rsvp[data-state="scrubbing"] .hl-rsvp-rail-fill {
   background: linear-gradient(90deg, rgba(220, 198, 142, 0.52), var(--rsvp-gold));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--rsvp-gold) 52%, transparent), var(--rsvp-gold));
 }
 
 .hl-rsvp-rail-thumb {
@@ -830,8 +832,10 @@ html.hl-rsvp-lock * {
 .hl-rsvp-btn[aria-pressed="true"],
 .hl-rsvp-btn[aria-expanded="true"] {
   background: rgba(164, 223, 192, 0.12);
+  background: color-mix(in srgb, var(--rsvp-mint) 14%, transparent);
   color: var(--rsvp-mint);
   border-color: rgba(164, 223, 192, 0.38);
+  border-color: color-mix(in srgb, var(--rsvp-mint) 40%, transparent);
 }
 
 /* `◇ 300 wpm · 1w` settings trigger carrying a hollow `--gold` diamond */
@@ -984,7 +988,9 @@ html.hl-rsvp-lock * {
 .hl-rsvp-preset[aria-pressed="true"] {
   color: var(--rsvp-mint);
   border-color: rgba(164, 223, 192, 0.42);
+  border-color: color-mix(in srgb, var(--rsvp-mint) 44%, transparent);
   background: rgba(164, 223, 192, 0.1);
+  background: color-mix(in srgb, var(--rsvp-mint) 12%, transparent);
 }
 
 .hl-rsvp-range-val {
@@ -1072,12 +1078,45 @@ html.hl-rsvp-lock * {
 
 .hl-rsvp-switch[aria-checked="true"] .hl-rsvp-switch-track {
   border-color: rgba(164, 223, 192, 0.46);
+  border-color: color-mix(in srgb, var(--rsvp-mint) 48%, transparent);
   background: rgba(164, 223, 192, 0.14);
+  background: color-mix(in srgb, var(--rsvp-mint) 16%, transparent);
 }
 
 .hl-rsvp-switch[aria-checked="true"] .hl-rsvp-switch-node {
   transform: translateX(14px);
   background: var(--rsvp-mint);
+}
+
+.hl-rsvp-scheme-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.hl-rsvp-scheme-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid var(--rsvp-hair-strong);
+  flex: none;
+}
+
+.hl-rsvp-scheme-select {
+  height: 22px;
+  padding: 0 22px 0 7px;
+  border-radius: 4px;
+  border: 1px solid var(--rsvp-hair-strong);
+  background: rgba(12, 22, 27, 0.85);
+  color: var(--rsvp-ink);
+  font-family: var(--rsvp-sans);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.hl-rsvp-scheme-select:focus-visible {
+  outline: 1.5px solid var(--rsvp-mint);
+  outline-offset: 1px;
 }
 
 .hl-rsvp-drawer-actions {

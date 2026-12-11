@@ -1,70 +1,151 @@
-# Anagnosis
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="Anagnosis — Offline RSVP speed reader" width="100%">
+</p>
 
-A background-resident RSVP speed reader that pops up directly over web pages, desktop harnesses, and long-form agent output.
+<p align="center">
+  <a href="#install"><img src="https://img.shields.io/badge/version-0.11.0-a4dfc0?style=flat-square&labelColor=101c22" alt="Version 0.11.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-dcc68e?style=flat-square&labelColor=101c22" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/offline-zero%20network%20%C2%B7%20zero%20telemetry-9cc6d8?style=flat-square&labelColor=101c22" alt="100% Offline">
+  <a href="#option-1-chrome--edge-extension-standalone"><img src="https://img.shields.io/badge/Chrome%20%2F%20Edge-MV3%20Standalone-a4dfc0?style=flat-square&labelColor=101c22" alt="Chrome / Edge MV3"></a>
+  <a href="#option-2-windows-background-tray-app"><img src="https://img.shields.io/badge/Windows%2010%2F11-x64%20Tray%20App-a4dfc0?style=flat-square&labelColor=101c22" alt="Windows 10/11 x64"></a>
+</p>
 
-## What it does
+**Anagnosis** is an offline RSVP (rapid serial visual presentation) speed reader built for reading long-form agent output, technical docs, and web articles fast. Words appear one or two at a time anchored to your eye's optimal recognition point (ORP) so you read straight through dense prose without eye movement — while code blocks and tables automatically pause as semantic sentinel cards.
 
-Anagnosis runs quietly in the Windows System Tray and reads text using RSVP (rapid serial visual presentation): words are presented one at a time — or two at a time — at a fixed focal point, at an adjustable speed in words per minute. One letter of each word is highlighted as the optimal recognition point, the spot your eye naturally lands on, so long agent output, articles, and docs can be read quickly without eye movement.
+Use the **Chrome / Edge extension completely standalone** on any operating system (Windows, macOS, Linux, ChromeOS), or install the **Windows Background Tray App** so the same compact RSVP pop-up works system-wide across both web pages and desktop harnesses (VS Code, terminals, chat clients, and native apps).
 
-Hold the left mouse button completely still on any word for 2 seconds in a web browser or desktop harness (such as VS Code, terminals, chat clients, or native apps), and a compact frosted-obsidian RSVP pop-up appears right over what you are reading, starting from that word.
+---
 
-## Features
+<p align="center">
+  <img src="docs/assets/preview-popup.svg" alt="Anagnosis RSVP popup, controls drawer, sentinel cards, and 21 WCAG AA+ themes" width="100%">
+</p>
 
-- **Background tray resident** — starts silently in the Windows System Tray (toggleable auto-start with Windows) with zero permanent window chrome.
-- **Works across web pages & harnesses** — uses Windows UI Automation (`TextPattern` + element tree fallback) to extract text and the clicked word across browsers, Electron harnesses, editors, terminals, and native Windows apps.
-- **Instant frameless pop-up** — pre-warmed offline WebView2 overlay appears directly over the text and expands smoothly downward when you open the controls drawer.
-- **Hold-to-read + 4-way wheel** — hold still 2 seconds on any word to start; push up and release to lock hands-free; pull down and release to pause with controls open; drag left/right to scrub word by word; release in center to pause.
-- **Global fallback hotkey (`Alt+Shift+R`)** — instantly pops up the reader for your active text selection, text under the cursor, or clipboard contents (useful on `<canvas>`, PDFs, or custom GPU apps).
-- **Optional Chrome / Edge extension** — bundled for true DOM-native in-page word highlighting (`::highlight`) and paragraph dimming on web pages; the Windows tray host automatically yields on extension-handled tabs so popups never duplicate.
-- **Sticky speed & sentinel cards** — scroll wheel adjusts WPM stickily (±25 WPM per detent) while reading/locked and steps ±1 word while paused; fenced code blocks and tables collapse into sentinel cards that auto-pause on arrival.
-- **100% offline** — vendored SIL OFL typefaces, zero account requirement, and zero network connections.
+---
 
-## Download & install (Windows 10 / 11 x64)
+## Install
 
-Download and run the single-file offline installer directly from this repository:
+Choose either standalone install — or run both together (when both are installed on Windows, the tray app automatically detects the browser extension on active web tabs and yields cleanly so pop-ups never duplicate).
 
-- Installer: [`dist/speed-reader-win/Anagnosis-Setup-0.10.0-win-x64.exe`](dist/speed-reader-win/Anagnosis-Setup-0.10.0-win-x64.exe)
-- Build receipt & SHA-256 checksum: [`dist/speed-reader-win/installer-receipt.json`](dist/speed-reader-win/installer-receipt.json)
+| | Chrome / Edge Extension *(Standalone)* | Windows Background Tray App |
+| --- | --- | --- |
+| **Platforms** | Windows, macOS, Linux, ChromeOS | Windows 10 / 11 (x64) |
+| **Where it works** | Any web page + built-in Scratchpad Reader tab | System-wide: web pages **and** desktop harnesses (VS Code, terminals, Electron, native apps) |
+| **Desktop app required?** | **No — 100% standalone** | Self-contained single `.exe` (also bundles extension) |
+| **Download** | [`Anagnosis-Chrome-Extension-0.11.0.zip`](dist/anagnosis-chrome-ext/Anagnosis-Chrome-Extension-0.11.0.zip) | [`Anagnosis-Setup-0.11.0-win-x64.exe`](dist/speed-reader-win/Anagnosis-Setup-0.11.0-win-x64.exe) |
+| **Checksum receipt** | [`extension-receipt.json`](dist/anagnosis-chrome-ext/extension-receipt.json) | [`installer-receipt.json`](dist/speed-reader-win/installer-receipt.json) |
 
-The installer installs per-user under `%LOCALAPPDATA%\Programs\Anagnosis` (no administrator rights required), creates a Start menu shortcut, registers toggleable Windows startup (starts quietly in the system tray), and registers clean removal under **Windows Settings → Apps → Installed Apps**.
+### Option 1: Chrome / Edge Extension (Standalone)
 
-> **Note:** The installer binary is unsigned. On first launch of a downloaded copy, Windows SmartScreen may show an unrecognized-app prompt (**More info → Run anyway**).
+Works in Google Chrome, Microsoft Edge, Brave, Arc, and Vivaldi with zero desktop app required. See [`extension/README.md`](extension/README.md) for full details.
+
+1. Download [`dist/anagnosis-chrome-ext/Anagnosis-Chrome-Extension-0.11.0.zip`](dist/anagnosis-chrome-ext/Anagnosis-Chrome-Extension-0.11.0.zip) and unzip it to a folder you want to keep.
+2. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
+3. Click **Load unpacked** and select the unzipped folder.
+
+The extension activates automatically on already-open tabs right after installation (no reload needed), adds a **Read with Anagnosis** right-click menu item, binds `Alt+Shift+R`, and includes an offline **Scratchpad Reader** tab for pasting text or dropping `.txt` / `.md` files.
+
+### Option 2: Windows Background Tray App
+
+Runs silently in the Windows System Tray (toggleable auto-start with Windows, per-user install under `%LOCALAPPDATA%\Programs\Anagnosis`, no admin rights required).
+
+1. Download and run [`dist/speed-reader-win/Anagnosis-Setup-0.11.0-win-x64.exe`](dist/speed-reader-win/Anagnosis-Setup-0.11.0-win-x64.exe).
+2. Hold any word still for 2 seconds in a browser, editor, terminal, or chat app — or press `Alt+Shift+R` — to launch the frameless topmost pop-up right over what you are reading.
+
+> **SmartScreen note:** The Windows installer is unsigned. On first launch of a downloaded copy, Windows SmartScreen may show an unrecognized-app prompt (**More info → Run anyway**).
 
 Silent install is also supported:
 
 ```powershell
-.\Anagnosis-Setup-0.10.0-win-x64.exe --silent --launch
+.\Anagnosis-Setup-0.11.0-win-x64.exe --silent --launch
 ```
 
-### Optional: install the Chrome / Edge extension (live in-page word highlighting)
+---
 
-The built Manifest V3 extension is included both at [`dist/anagnosis-chrome-ext/`](dist/anagnosis-chrome-ext/) in this repository and at `%LOCALAPPDATA%\Programs\Anagnosis\browser-extension\` after installation (or click **Open Chrome/Edge Extension Folder…** in the tray menu):
+## Controls & 4-Way Wheel
 
-1. Open `chrome://extensions` or `edge://extensions`.
-2. Turn on **Developer mode**.
-3. Click **Load unpacked** and select the `browser-extension` (or `dist/anagnosis-chrome-ext`) folder.
+<p align="center">
+  <img src="docs/assets/wheel-diagram.svg" alt="Anagnosis 4-way directional wheel controls" width="100%">
+</p>
 
-## Reading controls
+| Context | Input | Action |
+| --- | --- | --- |
+| **Start reading** | Hold left button still `2 s` on a word | Quiet mint charging bar from `400 ms` → pops up reading from that exact word *(moving earlier clicks/selects text normally)* |
+| **Instant start** | `Alt+Shift+R` *(or right-click in Chrome/Edge)* | Pops up reader for active selection, text under cursor, main article, or clipboard |
+| **While holding (4-way wheel)** | Push `↑` + release | **Lock-In** hands-free reading *(mint at rest)* |
+| **While holding (4-way wheel)** | Pull `↓` + release | Pause + open downward **Controls drawer** |
+| **While holding (4-way wheel)** | Drag `←` / `→` | Live gold word-by-word scrub (`~1 word / 4 px`, return to center resumes) |
+| **While holding (4-way wheel)** | Release in center | Pause on the current word |
+| **While reading / locked** | Scroll wheel / `↑` `↓` | Tune sticky WPM (`±25 WPM` per detent, `Shift` = `±10 WPM`, saved automatically) |
+| **While locked** | `Space` / first outside click / `Esc` | `Space` toggles lock · first click anywhere pauses & swallows · second outside click or `Esc` dismisses |
+| **While paused** | Scroll over card / right-drag / `←` `→` | Step `±1 word` (`Shift + ←/→` steps `±10`), drag progress rail, or click `◇` for Controls |
+| **Live mode switch** | `1` / `2` | Switch between 1-word and smart 2-word phrase chunking without breaking lock |
 
-- **Start:** Hold left mouse button still on any word for 2 seconds (mint charging bar starts at 400 ms; moving earlier clicks or selects text normally), or press `Alt+Shift+R`.
-- **4-way wheel while holding:** Push up and release to lock hands-free; pull down and release to pause and open controls; drag left/right to scrub (~1 word / 4 px); release in center to pause.
-- **While locked:** Scroll wheel tunes sticky WPM (±25 WPM); first click anywhere pauses and swallows the click; second outside click or `Esc` dismisses; `Space` toggles lock; `ArrowLeft` / `ArrowRight` scrub; `ArrowUp` / `ArrowDown` adjust speed.
-- **While paused:** Scroll over the card steps ±1 word; right-drag or drag the progress rail to scrub; click `◇` for speed presets, 1w/2w mode, dwell, punctuation, code handling, and ORP toggles; click outside or press `Esc` to dismiss.
-- **Full reader window:** Right-click the Anagnosis tray icon and choose **Open Reader Window…** anytime to open `.txt`/`.md` files or paste text.
+---
 
-## Build from source (Windows)
+## Highlights
 
-Requires Node.js and Windows `.NET Framework` (`csc.exe`, built into Windows 10/11). The three vendored SIL OFL font files are included under `assets/fonts/`.
+- **21 WCAG AA+ Perceptual Colour Schemes:** Ships with Default (Mint) plus 20 curated 5-stop palettes (`Red horizon`, `Kyoto dusk`, `Kelp forest`, `Indigo hour`, `Tottori dunes`, `Aurora field`, `Shrine gate`, and more) with enforced `>= 5.2:1` accent contrast, `>= 10.5:1` primary ink contrast, and guaranteed reading-vs-scrub colour separation.
+- **Sentinel Cards for Code & Tables:** Fenced code blocks and Markdown pipe tables collapse into semantic `[CODE · lang]` / `[TABLE]` cards that auto-pause on arrival instead of flashing syntax punctuation word by word.
+- **Adaptive Technical Dwell:** Long URLs, file paths, git SHAs, and UUIDs condense cleanly into Geist Mono on the stage while showing the full string in the whisper lane, with extra dwell on clauses, sentences, numbers, and technical identifiers.
+- **100% Offline & Zero Telemetry:** Vendored SIL OFL typefaces (`Instrument Sans`, `Instrument Serif`, `Geist Mono`), local-only storage, zero network requests, and automated `release-scrub.mjs` verification.
+
+---
+
+## Project structure
+
+```text
+anagnosis/
+├── assets/fonts/                  # Vendored SIL OFL 1.1 typefaces (woff2)
+├── docs/assets/                   # Crisp SVG hero banner, preview, and wheel diagram
+├── extension/                     # Standalone Chrome / Edge Manifest V3 extension source
+│   ├── manifest.json
+│   ├── README.md
+│   └── src/                       # background.mjs, content.mjs, popup.*, reader.mjs
+├── packaging/speed-reader-win/    # Native Windows tray host, UIA extractor, WebView2 popup & setup
+├── scripts/
+│   ├── build-extension.mjs        # Cross-platform extension & ZIP builder (Node.js only)
+│   ├── package-speed-reader-win.mjs # Windows installer + extension bundler
+│   └── release-scrub.mjs          # Build-machine, path, and secret leak auditor
+├── src/shared/speed-reader/       # Shared core: rsvp-core, speed-reader-component, colour-schemes, CSS
+├── tests/anagnosis.test.mjs       # Node built-in test suite (npm test)
+└── dist/                          # Ready-to-install Windows .exe & standalone Chrome/Edge .zip
+```
+
+---
+
+## Build from source & test
+
+Requires **Node.js 20+**.
 
 ```sh
 npm install
-node scripts/package-speed-reader-win.mjs
+npm test
 ```
 
-This bundles the desktop popup, standalone reader window, and Chrome/Edge Manifest V3 extension, runs `scripts/release-scrub.mjs` to verify zero build-machine paths or secrets, and writes the single-file installer and `installer-receipt.json` under `dist/speed-reader-win/` plus the unpacked extension under `dist/anagnosis-chrome-ext/`.
-
-To audit tracked repository files for machine or personal marks:
+### Build the standalone Chrome / Edge extension *(Windows, macOS, or Linux)*
 
 ```sh
-node scripts/release-scrub.mjs --tracked .
+npm run build:extension
 ```
+
+Outputs the unpacked extension, standalone `.zip`, and SHA-256 `extension-receipt.json` under `dist/anagnosis-chrome-ext/`.
+
+### Build the Windows installer + extension *(Windows 10 / 11)*
+
+Uses Windows' built-in `.NET Framework 4.8` compiler (`csc.exe`) and Microsoft Edge WebView2 SDK:
+
+```sh
+npm run build:win
+```
+
+### Audit for leaks
+
+```sh
+npm run scrub
+```
+
+---
+
+## License & third-party notices
+
+Released under the [MIT License](LICENSE). Third-party typeface and build-tool notices are documented in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

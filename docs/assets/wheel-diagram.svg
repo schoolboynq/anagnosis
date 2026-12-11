@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 310" width="900" height="310" role="img" aria-label="Anagnosis 4-way directional wheel controls diagram">
+  <rect x="1" y="1" width="898" height="308" rx="16" fill="#091013" stroke="#edf3ef" stroke-opacity="0.12"/>
+
+  <!-- Subtle crosshairs -->
+  <line x1="330" y1="74" x2="330" y2="236" stroke="#edf3ef" stroke-opacity="0.1" stroke-dasharray="4 4"/>
+  <line x1="154" y1="155" x2="506" y2="155" stroke="#edf3ef" stroke-opacity="0.1" stroke-dasharray="4 4"/>
+
+  <!-- UP spoke (Mint = Lock-In) -->
+  <rect x="234" y="24" width="192" height="44" rx="10" fill="#14262f" stroke="#a4dfc0" stroke-opacity="0.58"/>
+  <text x="330" y="44" text-anchor="middle" font-family="Consolas, monospace" font-size="12.5" font-weight="600" fill="#a4dfc0">↑ LOCK-IN</text>
+  <text x="330" y="60" text-anchor="middle" font-family="'Segoe UI', sans-serif" font-size="11" fill="#aabcb5">Push up + release · hands-free</text>
+
+  <!-- DOWN spoke (Gold = Controls) -->
+  <rect x="234" y="242" width="192" height="44" rx="10" fill="#14262f" stroke="#dcc68e" stroke-opacity="0.55"/>
+  <text x="330" y="262" text-anchor="middle" font-family="Consolas, monospace" font-size="12.5" font-weight="600" fill="#dcc68e">↓ ◇ CONTROLS</text>
+  <text x="330" y="278" text-anchor="middle" font-family="'Segoe UI', sans-serif" font-size="11" fill="#aabcb5">Pull down + release · open drawer</text>
+
+  <!-- LEFT spoke (Gold = Rewind) -->
+  <rect x="28" y="131" width="150" height="48" rx="10" fill="#14262f" stroke="#dcc68e" stroke-opacity="0.55"/>
+  <text x="103" y="152" text-anchor="middle" font-family="Consolas, monospace" font-size="12.5" font-weight="600" fill="#dcc68e">← REWIND</text>
+  <text x="103" y="169" text-anchor="middle" font-family="'Segoe UI', sans-serif" font-size="11" fill="#aabcb5">1 word / 4 px scrub</text>
+
+  <!-- RIGHT spoke (Gold = Forward) -->
+  <rect x="482" y="131" width="150" height="48" rx="10" fill="#14262f" stroke="#dcc68e" stroke-opacity="0.55"/>
+  <text x="557" y="152" text-anchor="middle" font-family="Consolas, monospace" font-size="12.5" font-weight="600" fill="#dcc68e">FORWARD →</text>
+  <text x="557" y="169" text-anchor="middle" font-family="'Segoe UI', sans-serif" font-size="11" fill="#aabcb5">1 word / 4 px scrub</text>
+
+  <!-- Center Node -->
+  <circle cx="330" cy="155" r="56" fill="#14262f" stroke="#a4dfc0" stroke-width="2" stroke-opacity="0.8"/>
+  <circle cx="330" cy="155" r="46" fill="none" stroke="#a4dfc0" stroke-opacity="0.22" stroke-dasharray="3 3"/>
+  <text x="330" y="151" text-anchor="middle" font-family="Consolas, monospace" font-size="12.5" font-weight="600" fill="#edf3ef">HOLD 2s</text>
+  <text x="330" y="169" text-anchor="middle" font-family="'Segoe UI', sans-serif" font-size="11" fill="#a4dfc0">Release: Pause</text>
+
+  <!-- Right Side Contextual Wheel Panel -->
+  <g transform="translate(662, 46)">
+    <rect x="0" y="0" width="212" height="218" rx="12" fill="#101c22" stroke="#edf3ef" stroke-opacity="0.14"/>
+    <text x="16" y="28" font-family="Consolas, monospace" font-size="11" fill="#dcc68e">CONTEXTUAL WHEEL</text>
+    <line x1="16" y1="38" x2="196" y2="38" stroke="#edf3ef" stroke-opacity="0.09"/>
+
+    <text x="16" y="62" font-family="'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#edf3ef">While Reading / Locked</text>
+    <text x="16" y="80" font-family="'Segoe UI', sans-serif" font-size="11.5" fill="#aabcb5">Scroll ±25 WPM (sticky)</text>
+    <text x="16" y="96" font-family="'Segoe UI', sans-serif" font-size="11.5" fill="#8a9c95">Shift + Scroll: ±10 WPM</text>
+
+    <line x1="16" y1="112" x2="196" y2="112" stroke="#edf3ef" stroke-opacity="0.09"/>
+    <text x="16" y="135" font-family="'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#edf3ef">While Paused</text>
+    <text x="16" y="153" font-family="'Segoe UI', sans-serif" font-size="11.5" fill="#aabcb5">Scroll over card: ±1 word</text>
+    <text x="16" y="169" font-family="'Segoe UI', sans-serif" font-size="11.5" fill="#8a9c95">Outside click / Esc: close</text>
+
+    <line x1="16" y1="184" x2="196" y2="184" stroke="#edf3ef" stroke-opacity="0.09"/>
+    <text x="16" y="204" font-family="Consolas, monospace" font-size="11" fill="#a4dfc0">Alt+Shift+R  instant start</text>
+  </g>
+</svg>

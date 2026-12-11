@@ -1,0 +1,36 @@
+/* Extension overlay isolation: always sit above host site layers and resist host CSS resets */
+.hl-rsvp-arm {
+  z-index: 2147483647 !important;
+  height: 3px !important;
+  background: var(--anagnosis-arm-mint, #a4dfc0) !important;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--anagnosis-arm-mint, #a4dfc0) 65%, transparent) !important;
+}
+
+#anagnosis-ext-rsvp-overlay.hl-rsvp {
+  --z-sheet: 2147483647;
+  z-index: 2147483647 !important;
+  position: fixed !important;
+  display: block !important;
+  font-size: 14px !important;
+  line-height: 1.2 !important;
+  letter-spacing: normal !important;
+  text-align: left !important;
+  text-transform: none !important;
+  font-style: normal !important;
+  font-weight: 400 !important;
+  direction: ltr !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+#anagnosis-ext-rsvp-overlay.hl-rsvp button,
+#anagnosis-ext-rsvp-overlay.hl-rsvp select,
+#anagnosis-ext-rsvp-overlay.hl-rsvp input {
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+}

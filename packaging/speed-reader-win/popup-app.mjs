@@ -1,10 +1,18 @@
 /**
  * Anagnosis Frameless Popup Bridge (`packaging/speed-reader-win/popup-app.mjs`).
  *
- * Mounts the shared RSVP speed-reader component inside a pre-warmed frameless
- * WebView2 popup window controlled by the native Windows tray host.
+ * Mounts the shared RSVP speed-reader component and 21-palette colour engine
+ * inside the pre-warmed frameless WebView2 popup controlled by the Windows tray host.
  */
 
+import {
+  ALL_COLOUR_SCHEMES,
+  SCHEME_STORAGE_KEY,
+  applySchemeToDocument,
+  createLocalSchemeStore,
+  gradientOf,
+  resolveSchemeId,
+} from "../../src/shared/speed-reader/colour-schemes.mjs";
 import {
   findTokenIndexAtOffset,
   tokenizeRsvpText,
@@ -22,7 +30,7 @@ function postToHost(payload) {
   try {
     window.chrome?.webview?.postMessage(payload);
   } catch {
-    /* headless or standalone browser test */
+    /* headless or standalone test */
   }
 }
 
@@ -34,13 +42,32 @@ export function mountPopupHost({
 
   const surface = doc.getElementById("sr-popup-surface");
   const settingsStore = createLocalSettingsStore({ win });
+  const schemeStore = createLocalSchemeStore({ win });
 
+  let activeSchemeId = resolveSchemeId(schemeStore.load());
   let currentSpeaker = "Anagnosis";
   let screenOriginX = 0;
   let screenOriginY = 0;
   let virtualOriginY = VIRTUAL_ORIGIN_Y;
   let resizeObserver = null;
   let lastReportedHeight = 0;
+
+  function applyPopupScheme(nextId, { persist = true } = {}) {
+    const clean = resolveSchemeId(nextId);
+    activeSchemeId = clean;
+    const palette = applySchemeToDocument(doc, clean, { solidPopup: true });
+    if (persist) schemeStore.save(clean);
+    if (doc.body?.style) doc.body.style.background = palette.cardBg;
+    if (doc.documentElement?.style) doc.documentElement.style.background = palette.cardBg;
+    controller?.syncScheme?.(clean, palette.gradient);
+    postToHost({
+      type: "theme",
+      schemeId: palette.id,
+      cardBg: palette.cardBg,
+      readAccent: palette.readAccent,
+    });
+    return palette;
+  }
 
   function reportCardSize() {
     const card = doc.querySelector(".hl-rsvp");
@@ -73,6 +100,12 @@ export function mountPopupHost({
     settingsStore,
     pauseOnBlur: false,
     ariaLabel: "Anagnosis speed reader",
+    schemePicker: {
+      schemes: ALL_COLOUR_SCHEMES,
+      getSchemeId: () => activeSchemeId,
+      setSchemeId: (nextId) => applyPopupScheme(nextId, { persist: true }),
+      getGradient: (id) => gradientOf(id),
+    },
     resolveSurface() {
       return null;
     },
@@ -95,12 +128,32 @@ export function mountPopupHost({
     },
   });
 
+  applyPopupScheme(activeSchemeId, { persist: false });
+
+  win.addEventListener?.("storage", (ev) => {
+    if (ev?.key === SCHEME_STORAGE_KEY && ev.newValue) {
+      try {
+        const parsed = JSON.parse(ev.newValue);
+        applyPopupScheme(typeof parsed === "string" ? parsed : parsed?.id, { persist: false });
+      } catch {
+        applyPopupScheme(ev.newValue, { persist: false });
+      }
+    }
+  });
+
   function openPopupPayload(msg = {}) {
     const text = String(msg.text ?? "").trim();
     if (!text || !surface) {
       postToHost({ type: "closed" });
       return false;
     }
+
+    // Re-read latest theme & settings from shared storage before opening
+    const latestScheme = resolveSchemeId(schemeStore.load());
+    if (latestScheme !== activeSchemeId) {
+      applyPopupScheme(latestScheme, { persist: false });
+    }
+    controller.hydrateSettings(settingsStore.load());
 
     currentSpeaker = String(msg.speaker || "Anagnosis").trim().slice(0, 28) || "Anagnosis";
     surface.textContent = text;
@@ -262,12 +315,13 @@ export function mountPopupHost({
   const handle = {
     controller,
     open: openPopupPayload,
+    applyScheme: (id) => applyPopupScheme(id, { persist: true }),
     handleHostMessage,
     getState: () => controller.getState(),
   };
 
   win.__anagnosisPopup = handle;
-  postToHost({ type: "ready", settings: controller.getSettings() });
+  postToHost({ type: "ready", settings: controller.getSettings(), schemeId: activeSchemeId });
   return handle;
 }
 

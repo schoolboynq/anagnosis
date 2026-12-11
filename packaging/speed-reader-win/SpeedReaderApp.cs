@@ -200,10 +200,13 @@ internal static class SpeedReaderApp
             Path.Combine(baseDir, "Microsoft.Web.WebView2.WinForms.dll"),
             Path.Combine(baseDir, "WebView2Loader.dll"),
             Path.Combine(baseDir, "browser-extension", "manifest.json"),
+            Path.Combine(baseDir, "browser-extension", "background.js"),
             Path.Combine(baseDir, "browser-extension", "content.js"),
             Path.Combine(baseDir, "browser-extension", "content.css"),
             Path.Combine(baseDir, "browser-extension", "popup.html"),
             Path.Combine(baseDir, "browser-extension", "popup.js"),
+            Path.Combine(baseDir, "browser-extension", "reader.html"),
+            Path.Combine(baseDir, "browser-extension", "reader.js"),
         };
 
         foreach (string req in requiredFiles)
@@ -389,6 +392,7 @@ internal static class SpeedReaderApp
             _popup = new PopupForm(_appDir, _userDataDir);
             _popup.InteractionModeChanged += (mode) => { _hooks.Mode = mode; };
             _popup.PopupClosed += () => { _hooks.Mode = OverlayInteractionMode.Closed; };
+            _popup.AccentColorChanged += (accent) => { _chargingBar.AccentColor = accent; };
 
             _hooks = new GlobalInputHooks(_sink, IsPointInPopup, IsPointInReaderWindow);
             _hooks.Enabled = ReadBoolPref("HoldToReadEnabled", true);
@@ -427,9 +431,50 @@ internal static class SpeedReaderApp
             }
         }
 
+        private sealed class DarkTrayColorTable : ProfessionalColorTable
+        {
+            public override Color MenuItemSelected { get { return Color.FromArgb(30, 56, 66); } }
+            public override Color MenuItemBorder { get { return Color.FromArgb(72, 138, 118); } }
+            public override Color MenuBorder { get { return Color.FromArgb(46, 82, 92); } }
+            public override Color ToolStripDropDownBackground { get { return Color.FromArgb(15, 27, 33); } }
+            public override Color ImageMarginGradientBegin { get { return Color.FromArgb(15, 27, 33); } }
+            public override Color ImageMarginGradientMiddle { get { return Color.FromArgb(15, 27, 33); } }
+            public override Color ImageMarginGradientEnd { get { return Color.FromArgb(15, 27, 33); } }
+            public override Color SeparatorDark { get { return Color.FromArgb(34, 58, 68); } }
+            public override Color SeparatorLight { get { return Color.FromArgb(34, 58, 68); } }
+            public override Color CheckBackground { get { return Color.FromArgb(28, 66, 56); } }
+            public override Color CheckSelectedBackground { get { return Color.FromArgb(36, 84, 70); } }
+            public override Color CheckPressedBackground { get { return Color.FromArgb(36, 84, 70); } }
+        }
+
+        private sealed class DarkTrayRenderer : ToolStripProfessionalRenderer
+        {
+            public DarkTrayRenderer() : base(new DarkTrayColorTable()) { RoundedEdges = true; }
+            protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+            {
+                e.TextColor = e.Item.Enabled ? Color.FromArgb(237, 243, 239) : Color.FromArgb(164, 223, 192);
+                base.OnRenderItemText(e);
+            }
+            protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
+            {
+                Rectangle r = new Rectangle(e.ImageRectangle.Left + 2, e.ImageRectangle.Top + 2, 12, 12);
+                using (SolidBrush b = new SolidBrush(Color.FromArgb(164, 223, 192)))
+                {
+                    e.Graphics.FillEllipse(b, r.Left + 3, r.Top + 3, 6, 6);
+                }
+            }
+        }
+
         private NotifyIcon BuildTrayIcon()
         {
-            ContextMenuStrip menu = new ContextMenuStrip();
+            ContextMenuStrip menu = new ContextMenuStrip
+            {
+                Renderer = new DarkTrayRenderer(),
+                BackColor = Color.FromArgb(15, 27, 33),
+                ForeColor = Color.FromArgb(237, 243, 239),
+                Font = new Font("Segoe UI", 9.25f, FontStyle.Regular),
+                ShowImageMargin = true,
+            };
 
             ToolStripMenuItem header = new ToolStripMenuItem("Anagnosis — Background RSVP Reader") { Enabled = false };
             menu.Items.Add(header);

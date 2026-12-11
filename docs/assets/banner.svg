@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 290" width="1100" height="290" role="img" aria-label="Anagnosis — Offline RSVP speed reader">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#091013"/>
+      <stop offset="55%" stop-color="#0e1b22"/>
+      <stop offset="100%" stop-color="#12232c"/>
+    </linearGradient>
+    <radialGradient id="glowMint" cx="78%" cy="15%" r="55%">
+      <stop offset="0%" stop-color="#a4dfc0" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#a4dfc0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowGold" cx="16%" cy="88%" r="48%">
+      <stop offset="0%" stop-color="#dcc68e" stop-opacity="0.11"/>
+      <stop offset="100%" stop-color="#dcc68e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="litEdge" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="5%" stop-color="#a4dfc0" stop-opacity="0"/>
+      <stop offset="32%" stop-color="#a4dfc0" stop-opacity="0.45"/>
+      <stop offset="68%" stop-color="#a4dfc0" stop-opacity="0.45"/>
+      <stop offset="95%" stop-color="#a4dfc0" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="1" y="1" width="1098" height="288" rx="18" fill="url(#bg)" stroke="#a4dfc0" stroke-opacity="0.22" stroke-width="1.2"/>
+  <rect x="1" y="1" width="1098" height="288" rx="18" fill="url(#glowMint)"/>
+  <rect x="1" y="1" width="1098" height="288" rx="18" fill="url(#glowGold)"/>
+  <rect x="30" y="1.5" width="1040" height="1.5" fill="url(#litEdge)"/>
+
+  <!-- Subtle background reticle grid lines -->
+  <line x1="550" y1="26" x2="550" y2="52" stroke="#a4dfc0" stroke-opacity="0.22" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="550" y1="168" x2="550" y2="188" stroke="#a4dfc0" stroke-opacity="0.22" stroke-width="1.5" stroke-linecap="round"/>
+
+  <!-- Emblem mark -->
+  <g transform="translate(278, 70)">
+    <rect x="0" y="0" width="76" height="76" rx="18" fill="#14262f" stroke="#a4dfc0" stroke-opacity="0.32" stroke-width="1.2"/>
+    <path d="M38 11L65 38L38 65L11 38Z" fill="none" stroke="#dcc68e" stroke-opacity="0.88" stroke-width="2"/>
+    <path d="M38 22L54 38L38 54L22 38Z" fill="none" stroke="#a4dfc0" stroke-opacity="0.62" stroke-width="1.8"/>
+    <rect x="32.5" y="32.5" width="11" height="11" rx="2" transform="rotate(45 38 38)" fill="#a4dfc0"/>
+  </g>
+
+  <!-- Wordmark with ORP focal letter highlighted in mint -->
+  <text x="380" y="128" font-family="Georgia, 'Times New Roman', serif" font-size="72" letter-spacing="1.5" fill="#edf3ef">anag<tspan fill="#a4dfc0">n</tspan>osis</text>
+
+  <!-- ORP Reticle ticks framing the focal 'n' -->
+  <line x1="548" y1="68" x2="548" y2="79" stroke="#a4dfc0" stroke-width="2.2" stroke-linecap="round"/>
+  <line x1="548" y1="138" x2="548" y2="149" stroke="#a4dfc0" stroke-width="2.2" stroke-linecap="round"/>
+
+  <!-- Tagline -->
+  <text x="550" y="196" text-anchor="middle" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="18.5" fill="#aabcb5">Offline RSVP speed reader for web pages, desktop harnesses, and long-form output</text>
+
+  <!-- Feature pills -->
+  <g font-family="Consolas, 'Cascadia Mono', ui-monospace, monospace" font-size="12" text-anchor="middle">
+    <rect x="195" y="224" width="154" height="30" rx="15" fill="#14262f" stroke="#a4dfc0" stroke-opacity="0.3"/>
+    <text x="272" y="243" fill="#a4dfc0">Hold 2s anywhere</text>
+
+    <rect x="365" y="224" width="168" height="30" rx="15" fill="#14262f" stroke="#dcc68e" stroke-opacity="0.32"/>
+    <text x="449" y="243" fill="#dcc68e">4-Way Wheel · Scrub</text>
+
+    <rect x="549" y="224" width="174" height="30" rx="15" fill="#14262f" stroke="#9cc6d8" stroke-opacity="0.32"/>
+    <text x="636" y="243" fill="#9cc6d8">21 WCAG AA+ Themes</text>
+
+    <rect x="739" y="224" width="166" height="30" rx="15" fill="#14262f" stroke="#edf3ef" stroke-opacity="0.18"/>
+    <text x="822" y="243" fill="#aabcb5">Zero Network · Local</text>
+  </g>
+</svg>

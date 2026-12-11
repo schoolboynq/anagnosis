@@ -29,79 +29,16 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { deflateSync } from "node:zlib";
 import { build } from "esbuild";
+import { buildStandaloneExtension, makeAnagnosisPng } from "./build-extension.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const WEBVIEW2_VERSION = "1.0.2903.40";
 const WEBVIEW2_NUPKG_URL = `https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/${WEBVIEW2_VERSION}/microsoft.web.webview2.${WEBVIEW2_VERSION}.nupkg`;
 
-function crc32(buf) {
-  let c = 0xffffffff;
-  for (let i = 0; i < buf.length; i += 1) {
-    c ^= buf[i];
-    for (let k = 0; k < 8; k += 1) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
-  }
-  return (c ^ 0xffffffff) >>> 0;
-}
-
-function pngChunk(type, data) {
-  const len = Buffer.alloc(4);
-  len.writeUInt32BE(data.length, 0);
-  const tag = Buffer.from(type, "ascii");
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(Buffer.concat([tag, data])), 0);
-  return Buffer.concat([len, tag, data, crc]);
-}
-
-function makeSpeedReaderPng(size) {
-  const raw = Buffer.alloc((size * 4 + 1) * size);
-  const half = (size - 1) / 2;
-  const rOuter = size * 0.44;
-  const rInner = size * 0.25;
-  const rCore = size * 0.09;
-  for (let y = 0; y < size; y += 1) {
-    const row = y * (size * 4 + 1);
-    raw[row] = 0;
-    for (let x = 0; x < size; x += 1) {
-      const dx = Math.abs(x - half);
-      const dy = Math.abs(y - half);
-      const manhattan = dx + dy;
-      const euclid = Math.hypot(dx, dy);
-      let r = 14, g = 26, b = 32, a = 255;
-      if (euclid > size * 0.485) {
-        a = 0;
-      } else if (manhattan <= rCore) {
-        // Mint ORP focal core (#a4dfc0)
-        r = 164; g = 223; b = 192;
-      } else if (manhattan <= rInner) {
-        // Soft obsidian-mint reticle ring
-        r = 98; g = 168; b = 144;
-      } else if (manhattan <= rOuter && Math.abs(manhattan - rOuter) <= Math.max(1.2, size * 0.055)) {
-        // Subtle gold outer tuning diamond (#dcc68e)
-        r = 220; g = 198; b = 142;
-      } else {
-        r = 18; g = 34; b = 42;
-      }
-      const px = row + 1 + x * 4;
-      raw[px] = r;
-      raw[px + 1] = g;
-      raw[px + 2] = b;
-      raw[px + 3] = a;
-    }
-  }
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(size, 0);
-  ihdr.writeUInt32BE(size, 4);
-  ihdr[8] = 8;
-  ihdr[9] = 6;
-  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-  return Buffer.concat([sig, pngChunk("IHDR", ihdr), pngChunk("IDAT", deflateSync(raw)), pngChunk("IEND", Buffer.alloc(0))]);
-}
-
 function makeMultiSizeIco(sizes = [16, 32, 48, 256]) {
-  const pngs = sizes.map((s) => ({ size: s, buf: makeSpeedReaderPng(s) }));
+  const pngs = sizes.map((s) => ({ size: s, buf: makeAnagnosisPng(s) }));
   const header = Buffer.alloc(6);
   header.writeUInt16LE(0, 0);
   header.writeUInt16LE(1, 2); // ICO type
@@ -185,54 +122,6 @@ async function resolveWebView2Assemblies(workRoot) {
     throw new Error("Microsoft.Web.WebView2 net462/win-x64 assemblies missing from fetched package.");
   }
   return fetched;
-}
-
-async function buildBrowserExtension(targetDir, version) {
-  rmSync(targetDir, { recursive: true, force: true });
-  const extFonts = join(targetDir, "fonts");
-  const extIcons = join(targetDir, "icons");
-  mkdirSync(extFonts, { recursive: true });
-  mkdirSync(extIcons, { recursive: true });
-
-  const extSrc = join(root, "extension");
-  await build({
-    entryPoints: [join(extSrc, "src", "content.mjs")],
-    outfile: join(targetDir, "content.js"),
-    bundle: true,
-    format: "iife",
-    platform: "browser",
-    target: ["chrome120"],
-    minify: true,
-    legalComments: "inline",
-    logLevel: "warning",
-  });
-
-  await build({
-    entryPoints: [join(extSrc, "src", "popup.mjs")],
-    outfile: join(targetDir, "popup.js"),
-    bundle: true,
-    format: "iife",
-    platform: "browser",
-    target: ["chrome120"],
-    minify: true,
-    legalComments: "inline",
-    logLevel: "warning",
-  });
-
-  const manifest = JSON.parse(readFileSync(join(extSrc, "manifest.json"), "utf8"));
-  manifest.version = version;
-  writeFileSync(join(targetDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n", "utf8");
-  copyFileSync(join(extSrc, "src", "popup.html"), join(targetDir, "popup.html"));
-  copyFileSync(join(extSrc, "src", "popup.css"), join(targetDir, "popup.css"));
-  copyFileSync(join(root, "src", "shared", "speed-reader", "speed-reader.css"), join(targetDir, "content.css"));
-
-  const fontsSrc = join(root, "assets", "fonts");
-  for (const fontName of ["instrument-sans.woff2", "instrument-serif.woff2", "geist-mono.woff2"]) {
-    copyFileSync(join(fontsSrc, fontName), join(extFonts, fontName));
-  }
-  for (const size of [16, 32, 48, 128]) {
-    writeFileSync(join(extIcons, `icon-${size}.png`), makeSpeedReaderPng(size));
-  }
 }
 
 export async function buildWindowsSpeedReaderInstaller({ outdir, extOutdir } = {}) {
@@ -325,9 +214,8 @@ export async function buildWindowsSpeedReaderInstaller({ outdir, extOutdir } = {
     }
 
     // 3. Build standalone Chrome/Edge Manifest V3 extension (both in installer and dist/)
-    await buildBrowserExtension(stageExtOut, version);
-    await buildBrowserExtension(resolvedExtOut, version);
-    runChecked(process.execPath, [join(root, "scripts", "release-scrub.mjs"), resolvedExtOut]);
+    await buildStandaloneExtension({ outdir: stageExtOut, version, writeZip: false, runScrub: false });
+    await buildStandaloneExtension({ outdir: resolvedExtOut, version, writeZip: true, runScrub: true });
 
     // 4. Copy WebView2 assemblies & notices into stage
     copyFileSync(wv2.coreDll, join(stage, "Microsoft.Web.WebView2.Core.dll"));
@@ -453,8 +341,10 @@ export async function buildWindowsSpeedReaderInstaller({ outdir, extOutdir } = {
       "app/speed-reader.css": sha256File(join(appOut, "speed-reader.css")),
       "app/standalone.css": sha256File(join(appOut, "standalone.css")),
       "app/popup.css": sha256File(join(appOut, "popup.css")),
+      "browser-extension/background.js": sha256File(join(stageExtOut, "background.js")),
       "browser-extension/content.js": sha256File(join(stageExtOut, "content.js")),
       "browser-extension/popup.js": sha256File(join(stageExtOut, "popup.js")),
+      "browser-extension/reader.js": sha256File(join(stageExtOut, "reader.js")),
     };
     const bytes = statSync(installerPath).size;
     const sha256 = sha256File(installerPath);

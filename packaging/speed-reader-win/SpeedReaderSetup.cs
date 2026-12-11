@@ -413,7 +413,7 @@ internal static class SpeedReaderSetup
 
         string version = Assembly.GetExecutingAssembly().GetName().Version != null
             ? Assembly.GetExecutingAssembly().GetName().Version.ToString(3)
-            : "0.10.0";
+            : "0.11.0";
 
         bool silent = HasArg(args, "--silent") || HasArg(args, "/S") || HasArg(args, "/quiet");
         bool launch = HasArg(args, "--launch");
