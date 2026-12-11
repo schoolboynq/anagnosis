@@ -21,6 +21,7 @@ import {
   tokenizeRsvpText,
 } from "../src/shared/speed-reader/rsvp-core.mjs";
 import { mountPopupHost } from "../packaging/speed-reader-win/popup-app.mjs";
+import { buildArArchive, buildUstarTar } from "../scripts/package-speed-reader-linux.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -265,4 +266,29 @@ test("Windows installer exposes Chrome/Edge extension install option and CLI fla
   assert.ok(setupSrc.includes("edge://extensions"));
   assert.ok(setupSrc.includes("--install-extension"));
   assert.ok(setupSrc.includes("--no-extension"));
+});
+
+test("Linux release packager writes valid USTAR tar and Debian ar headers", () => {
+  const tarBuf = buildUstarTar([
+    { name: "anagnosis-test/bin/anagnosis", mode: 0o755, typeflag: "0", data: Buffer.from("#!/usr/bin/env python3\n") },
+  ]);
+  assert.equal(tarBuf.length % 512, 0);
+  assert.equal(tarBuf.subarray(257, 263).toString("ascii"), "ustar\0");
+  assert.equal(tarBuf.subarray(0, 28).toString("ascii"), "anagnosis-test/bin/anagnosis");
+
+  const arBuf = buildArArchive([
+    { name: "debian-binary", data: Buffer.from("2.0\n", "ascii"), mode: "100644" },
+    { name: "odd", data: Buffer.from("abc", "ascii"), mode: "100644" },
+  ]);
+  assert.equal(arBuf.subarray(0, 8).toString("ascii"), "!<arch>\n");
+  assert.equal(arBuf.subarray(8, 24).toString("ascii"), "debian-binary   ");
+  assert.equal(arBuf.subarray(66, 68).toString("ascii"), "`\n");
+  assert.equal(arBuf.length % 2, 0);
+
+  const linuxPy = readFileSync(resolve(root, "packaging/speed-reader-linux/anagnosis.py"), "utf8");
+  assert.ok(linuxPy.includes("script-message-received::anagnosis"));
+  assert.ok(linuxPy.includes("--self-test"));
+  assert.ok(linuxPy.includes("decide-policy"));
+  const popupSrc = readFileSync(resolve(root, "packaging/speed-reader-win/popup-app.mjs"), "utf8");
+  assert.ok(popupSrc.includes("webkit?.messageHandlers?.anagnosis?.postMessage"));
 });

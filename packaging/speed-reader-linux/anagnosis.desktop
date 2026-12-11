@@ -1,0 +1,24 @@
+[Desktop Entry]
+Type=Application
+Name=Anagnosis
+GenericName=Offline RSVP Speed Reader
+Comment=Read web pages, docs, and long-form output fast with ORP anchoring and 21 WCAG AA+ themes
+Exec=anagnosis --open-window %f
+Icon=anagnosis
+Terminal=false
+Categories=Utility;Office;Accessibility;
+MimeType=text/plain;text/markdown;
+StartupWMClass=anagnosis
+Actions=read-selection;open-window;install-extension;
+
+[Desktop Action read-selection]
+Name=Read Selection / Clipboard
+Exec=anagnosis --selection
+
+[Desktop Action open-window]
+Name=Open Reader Window
+Exec=anagnosis --open-window
+
+[Desktop Action install-extension]
+Name=Install Chrome / Edge Extension
+Exec=anagnosis --install-extension

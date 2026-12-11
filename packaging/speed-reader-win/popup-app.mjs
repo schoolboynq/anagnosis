@@ -28,7 +28,13 @@ const VIRTUAL_ORIGIN_Y = 120;
 
 function postToHost(payload) {
   try {
-    window.chrome?.webview?.postMessage(payload);
+    if (window.chrome?.webview?.postMessage) {
+      window.chrome.webview.postMessage(payload);
+      return;
+    }
+    if (window.webkit?.messageHandlers?.anagnosis?.postMessage) {
+      window.webkit.messageHandlers.anagnosis.postMessage(JSON.stringify(payload));
+    }
   } catch {
     /* headless or standalone test */
   }

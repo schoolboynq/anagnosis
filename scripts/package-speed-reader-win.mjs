@@ -134,7 +134,10 @@ export async function buildWindowsSpeedReaderInstaller({ outdir, extOutdir } = {
   // Capture source cleanliness before writing build artifacts into dist/
   const sourceCommitRes = spawnSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" });
   const sourceCommit = sourceCommitRes.status === 0 ? sourceCommitRes.stdout.trim() : null;
-  const statusRes = spawnSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" });
+  const statusRes = spawnSync("git", ["status", "--porcelain", "--", ".", ":!dist"], {
+    cwd: root,
+    encoding: "utf8",
+  });
   const sourceDirty = statusRes.status === 0 ? statusRes.stdout.trim().length > 0 : null;
 
   mkdirSync(resolvedOut, { recursive: true });

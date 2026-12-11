@@ -20,7 +20,7 @@ import { homedir, hostname, networkInterfaces, userInfo } from "node:os";
 import { extname, join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const BINARY = new Set([".exe", ".dll", ".node", ".onnx", ".wasm", ".jpg", ".jpeg", ".png", ".gif", ".webp", ".ico", ".woff", ".woff2", ".ttf", ".otf", ".zip", ".gz", ".tgz", ".pdb", ".bin", ".pak", ".dat", ".pb"]);
+const BINARY = new Set([".exe", ".dll", ".deb", ".node", ".onnx", ".wasm", ".jpg", ".jpeg", ".png", ".gif", ".webp", ".ico", ".woff", ".woff2", ".ttf", ".otf", ".zip", ".gz", ".tgz", ".pdb", ".bin", ".pak", ".dat", ".pb"]);
 /** Files that hold personal settings or secrets. None belongs in a release. */
 const DATA_FILES = /(?:^|[\\/])(?:\.env|secret|[^\\/]+\.sqlite(?:-wal|-shm)?|[^\\/]+-key\.pem|[^\\/]+\.key|keys\.json|cert\.pem|github-token|github\.json)$/i;
 /** Names too ordinary to look for alone: they are words a program uses anyway. */
