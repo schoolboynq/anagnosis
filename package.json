@@ -1,6 +1,6 @@
 {
   "name": "anagnosis",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "Offline RSVP speed reader for web pages, desktop harnesses, and long-form agent output.",
   "license": "MIT",
   "private": true,

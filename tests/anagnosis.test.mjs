@@ -257,3 +257,12 @@ test("extension manifest declares standalone MV3 background, commands, and resou
   assert.ok(manifest.permissions.includes("contextMenus"));
   assert.ok(manifest.commands?.["read-with-anagnosis"]);
 });
+
+test("Windows installer exposes Chrome/Edge extension install option and CLI flags", () => {
+  const setupSrc = readFileSync(resolve(root, "packaging/speed-reader-win/SpeedReaderSetup.cs"), "utf8");
+  assert.ok(setupSrc.includes("Also install the Chrome / Edge browser extension"));
+  assert.ok(setupSrc.includes("chrome://extensions"));
+  assert.ok(setupSrc.includes("edge://extensions"));
+  assert.ok(setupSrc.includes("--install-extension"));
+  assert.ok(setupSrc.includes("--no-extension"));
+});

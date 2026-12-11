@@ -163,6 +163,30 @@ internal static class SpeedReaderApp
         return null;
     }
 
+    private static string FindPreferredExtensionBrowser()
+    {
+        string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+        string[] candidates = new string[]
+        {
+            Path.Combine(pf, "Google", "Chrome", "Application", "chrome.exe"),
+            Path.Combine(pf86, "Google", "Chrome", "Application", "chrome.exe"),
+            Path.Combine(local, "Google", "Chrome", "Application", "chrome.exe"),
+            Path.Combine(pf86, "Microsoft", "Edge", "Application", "msedge.exe"),
+            Path.Combine(pf, "Microsoft", "Edge", "Application", "msedge.exe"),
+            Path.Combine(pf, "BraveSoftware", "Brave-Browser", "Application", "brave.exe"),
+            Path.Combine(local, "BraveSoftware", "Brave-Browser", "Application", "brave.exe"),
+        };
+
+        foreach (string c in candidates)
+        {
+            if (!string.IsNullOrEmpty(c) && File.Exists(c)) return c;
+        }
+        return null;
+    }
+
     private static bool SendIpcCommand(string commandLine)
     {
         try
@@ -528,10 +552,39 @@ internal static class SpeedReaderApp
             string extDir = Path.Combine(_baseDir, "browser-extension");
             if (Directory.Exists(extDir))
             {
-                ToolStripMenuItem miExt = new ToolStripMenuItem("Open Chrome/Edge Extension Folder…");
+                ToolStripMenuItem miExt = new ToolStripMenuItem("Install / Update Chrome & Edge Extension…");
                 miExt.Click += delegate
                 {
-                    try { Process.Start("explorer.exe", "\"" + extDir + "\""); } catch { }
+                    try { Clipboard.SetText(extDir); } catch { }
+                    string browserExe = FindPreferredExtensionBrowser();
+                    if (!string.IsNullOrEmpty(browserExe))
+                    {
+                        string exeName = Path.GetFileName(browserExe);
+                        string extUrl = exeName.Equals("msedge.exe", StringComparison.OrdinalIgnoreCase)
+                            ? "edge://extensions"
+                            : exeName.Equals("brave.exe", StringComparison.OrdinalIgnoreCase)
+                                ? "brave://extensions"
+                                : "chrome://extensions";
+                        try
+                        {
+                            Process.Start(new ProcessStartInfo
+                            {
+                                FileName = browserExe,
+                                Arguments = extUrl,
+                                UseShellExecute = false,
+                            });
+                        }
+                        catch { }
+                        _trayIcon.ShowBalloonTip(
+                            4500,
+                            AppTitle + " — Browser Extension",
+                            "Extension path copied! Turn Developer mode ON -> Load unpacked -> Ctrl+V -> Select Folder.",
+                            ToolTipIcon.Info);
+                    }
+                    else
+                    {
+                        try { Process.Start("explorer.exe", "\"" + extDir + "\""); } catch { }
+                    }
                 };
                 menu.Items.Add(miExt);
             }

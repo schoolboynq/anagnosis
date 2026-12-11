@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="#install"><img src="https://img.shields.io/badge/version-0.11.0-a4dfc0?style=flat-square&labelColor=101c22" alt="Version 0.11.0"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/version-0.11.1-a4dfc0?style=flat-square&labelColor=101c22" alt="Version 0.11.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-dcc68e?style=flat-square&labelColor=101c22" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/offline-zero%20network%20%C2%B7%20zero%20telemetry-9cc6d8?style=flat-square&labelColor=101c22" alt="100% Offline">
   <a href="#option-1-chrome--edge-extension-standalone"><img src="https://img.shields.io/badge/Chrome%20%2F%20Edge-MV3%20Standalone-a4dfc0?style=flat-square&labelColor=101c22" alt="Chrome / Edge MV3"></a>
@@ -31,14 +31,14 @@ Choose either standalone install — or run both together (when both are install
 | **Platforms** | Windows, macOS, Linux, ChromeOS | Windows 10 / 11 (x64) |
 | **Where it works** | Any web page + built-in Scratchpad Reader tab | System-wide: web pages **and** desktop harnesses (VS Code, terminals, Electron, native apps) |
 | **Desktop app required?** | **No — 100% standalone** | Self-contained single `.exe` (also bundles extension) |
-| **Download** | [`Anagnosis-Chrome-Extension-0.11.0.zip`](dist/anagnosis-chrome-ext/Anagnosis-Chrome-Extension-0.11.0.zip) | [`Anagnosis-Setup-0.11.0-win-x64.exe`](dist/speed-reader-win/Anagnosis-Setup-0.11.0-win-x64.exe) |
+| **Download** | [`Anagnosis-Chrome-Extension-0.11.1.zip`](dist/anagnosis-chrome-ext/Anagnosis-Chrome-Extension-0.11.1.zip) | [`Anagnosis-Setup-0.11.1-win-x64.exe`](dist/speed-reader-win/Anagnosis-Setup-0.11.1-win-x64.exe) |
 | **Checksum receipt** | [`extension-receipt.json`](dist/anagnosis-chrome-ext/extension-receipt.json) | [`installer-receipt.json`](dist/speed-reader-win/installer-receipt.json) |
 
 ### Option 1: Chrome / Edge Extension (Standalone)
 
 Works in Google Chrome, Microsoft Edge, Brave, Arc, and Vivaldi with zero desktop app required. See [`extension/README.md`](extension/README.md) for full details.
 
-1. Download [`dist/anagnosis-chrome-ext/Anagnosis-Chrome-Extension-0.11.0.zip`](dist/anagnosis-chrome-ext/Anagnosis-Chrome-Extension-0.11.0.zip) and unzip it to a folder you want to keep.
+1. Download [`dist/anagnosis-chrome-ext/Anagnosis-Chrome-Extension-0.11.1.zip`](dist/anagnosis-chrome-ext/Anagnosis-Chrome-Extension-0.11.1.zip) and unzip it to a folder you want to keep.
 2. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
 3. Click **Load unpacked** and select the unzipped folder.
 
@@ -48,15 +48,16 @@ The extension activates automatically on already-open tabs right after installat
 
 Runs silently in the Windows System Tray (toggleable auto-start with Windows, per-user install under `%LOCALAPPDATA%\Programs\Anagnosis`, no admin rights required).
 
-1. Download and run [`dist/speed-reader-win/Anagnosis-Setup-0.11.0-win-x64.exe`](dist/speed-reader-win/Anagnosis-Setup-0.11.0-win-x64.exe).
-2. Hold any word still for 2 seconds in a browser, editor, terminal, or chat app — or press `Alt+Shift+R` — to launch the frameless topmost pop-up right over what you are reading.
+1. Download and run [`dist/speed-reader-win/Anagnosis-Setup-0.11.1-win-x64.exe`](dist/speed-reader-win/Anagnosis-Setup-0.11.1-win-x64.exe).
+2. Leave **"Also install the Chrome / Edge browser extension at the same time"** checked if you want native in-page highlighting too — setup detects Chrome, Edge, or Brave, copies the extension folder path to your clipboard, and opens `chrome://extensions` with a 3-click guided finish card.
+3. Hold any word still for 2 seconds in a browser, editor, terminal, or chat app — or press `Alt+Shift+R` — to launch the frameless topmost pop-up right over what you are reading.
 
 > **SmartScreen note:** The Windows installer is unsigned. On first launch of a downloaded copy, Windows SmartScreen may show an unrecognized-app prompt (**More info → Run anyway**).
 
-Silent install is also supported:
+Silent install is also supported (pass `--no-extension` to opt out, or `--install-extension --open-browser --browser=chrome` to also launch the browser extensions page):
 
 ```powershell
-.\Anagnosis-Setup-0.11.0-win-x64.exe --silent --launch
+.\Anagnosis-Setup-0.11.1-win-x64.exe --silent --launch
 ```
 
 ---

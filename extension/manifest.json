@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Anagnosis — RSVP Speed Reader",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "Standalone offline RSVP speed reader for web pages: hold any word 2s, press Alt+Shift+R, or right-click to read with live in-page word highlighting.",
   "permissions": ["storage", "activeTab", "scripting", "contextMenus"],
   "host_permissions": ["http://*/*", "https://*/*"],
