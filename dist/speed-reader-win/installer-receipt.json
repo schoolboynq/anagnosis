@@ -1,0 +1,26 @@
+{
+  "product": "Anagnosis",
+  "version": "0.10.0",
+  "platform": "win32-x64",
+  "fileName": "Anagnosis-Setup-0.10.0-win-x64.exe",
+  "bytes": 529408,
+  "sha256": "e4384aefd73b8f245bec9e92581f1367c31e414b569f168c96eef57eceec630e",
+  "signed": false,
+  "smartScreenNote": "Unsigned build; Windows SmartScreen may display an unrecognized-app prompt ('More info' -> 'Run anyway') on downloaded binaries.",
+  "offline": true,
+  "requiresAccount": false,
+  "requiresNetwork": false,
+  "backgroundTrayHost": true,
+  "browserExtensionBundled": true,
+  "sourceCommit": "c38f460c2453b1d8299c528a77b10fbbb5da6d22",
+  "sourceDirty": false,
+  "embeddedHashes": {
+    "app/app.bundle.js": "fb65b66a0079b03c34e92d4ab1cd85f85caf08ee7079057386806eb167fac986",
+    "app/popup.bundle.js": "23d54cb8ed948f720c256eb6e2bf8a0700fabae31d23bb7189f0ffeb66d66a95",
+    "app/speed-reader.css": "58a6dd99363da89004248735103779f21559706b9e1ec831bcc0f3183bd95669",
+    "app/standalone.css": "fa911128a280e5611711b0905a45c7bb6463b1745eab42bdfb80d892c027510f",
+    "app/popup.css": "89da26ca30d8ad25c8c860a5e0c0f31191d53192ca337744d1e2ebe39bd74783",
+    "browser-extension/content.js": "9eac9cfdd2c0b14e7296dd96b62208e02acf33ea67fa1f04f7d05bdcff4583f2",
+    "browser-extension/popup.js": "041d0b099831d6902eeaf3e6604fa30bd4387a4e14cf0fb2bbb0dcb34fcd7e9f"
+  }
+}
