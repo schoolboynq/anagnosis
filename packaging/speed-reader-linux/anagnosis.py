@@ -429,6 +429,34 @@ def hex_to_rgba(hex_str: str, fallback=(0.078, 0.149, 0.184, 1.0)):
     return fallback
 
 
+class _XKeyEvent(ctypes.Structure):
+    _fields_ = [
+        ("type", ctypes.c_int),
+        ("serial", ctypes.c_ulong),
+        ("send_event", ctypes.c_int),
+        ("display", ctypes.c_void_p),
+        ("window", ctypes.c_ulong),
+        ("root", ctypes.c_ulong),
+        ("subwindow", ctypes.c_ulong),
+        ("time", ctypes.c_ulong),
+        ("x", ctypes.c_int),
+        ("y", ctypes.c_int),
+        ("x_root", ctypes.c_int),
+        ("y_root", ctypes.c_int),
+        ("state", ctypes.c_uint),
+        ("keycode", ctypes.c_uint),
+        ("same_screen", ctypes.c_int),
+    ]
+
+
+class _XEvent(ctypes.Union):
+    _fields_ = [
+        ("type", ctypes.c_int),
+        ("xkey", _XKeyEvent),
+        ("pad", ctypes.c_long * 24),
+    ]
+
+
 class X11Helper:
     """
     Lightweight ctypes libX11 helper for X11 sessions:
@@ -444,32 +472,8 @@ class X11Helper:
     Mod2Mask = 1 << 4
     Button1Mask = 1 << 8
     GrabModeAsync = 1
-
-    class _XKeyEvent(ctypes.Structure):
-        _fields_ = [
-            ("type", ctypes.c_int),
-            ("serial", ctypes.c_ulong),
-            ("send_event", ctypes.c_int),
-            ("display", ctypes.c_void_p),
-            ("window", ctypes.c_ulong),
-            ("root", ctypes.c_ulong),
-            ("subwindow", ctypes.c_ulong),
-            ("time", ctypes.c_ulong),
-            ("x", ctypes.c_int),
-            ("y", ctypes.c_int),
-            ("x_root", ctypes.c_int),
-            ("y_root", ctypes.c_int),
-            ("state", ctypes.c_uint),
-            ("keycode", ctypes.c_uint),
-            ("same_screen", ctypes.c_int),
-        ]
-
-    class _XEvent(ctypes.Union):
-        _fields_ = [
-            ("type", ctypes.c_int),
-            ("xkey", _XKeyEvent),
-            ("pad", ctypes.c_long * 24),
-        ]
+    _XKeyEvent = _XKeyEvent
+    _XEvent = _XEvent
 
     def __init__(self):
         self.lib = None
