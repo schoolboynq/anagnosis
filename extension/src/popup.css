@@ -1,0 +1,121 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 300px;
+  background: #0d181e;
+  color: #edf3ef;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 13px;
+}
+
+.ext-shell {
+  padding: 13px 14px 12px;
+  display: grid;
+  gap: 11px;
+  border: 1px solid rgba(164, 223, 192, 0.2);
+}
+
+.ext-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ext-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ext-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: #a4dfc0;
+  box-shadow: 0 0 8px rgba(164, 223, 192, 0.55);
+}
+
+.ext-title {
+  font-family: Georgia, serif;
+  font-size: 17px;
+  letter-spacing: 0.01em;
+}
+
+.ext-sub {
+  font-family: Consolas, monospace;
+  font-size: 10.5px;
+  color: #a4dfc0;
+}
+
+.ext-pill {
+  font-family: Consolas, monospace;
+  font-size: 10.5px;
+  color: #dcc68e;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(220, 198, 142, 0.26);
+}
+
+.ext-controls {
+  display: grid;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 7px;
+  background: rgba(20, 38, 47, 0.72);
+  border: 1px solid rgba(231, 237, 233, 0.09);
+}
+
+.ext-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  color: #d6e2dc;
+  font-size: 12.5px;
+}
+
+.ext-row input[type="checkbox"] {
+  accent-color: #a4dfc0;
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.ext-actions {
+  display: flex;
+}
+
+.ext-btn {
+  width: 100%;
+  height: 32px;
+  border-radius: 7px;
+  border: 1px solid rgba(164, 223, 192, 0.45);
+  background: rgba(164, 223, 192, 0.14);
+  color: #a4dfc0;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ext-btn:hover {
+  background: rgba(164, 223, 192, 0.22);
+}
+
+.ext-hint {
+  font-size: 11px;
+  line-height: 1.45;
+  color: #8a9c95;
+}
+
+.ext-status {
+  font-size: 11px;
+  color: #dcc68e;
+}

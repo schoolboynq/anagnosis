@@ -3,12 +3,16 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Windows.Forms;
 
 internal static class SpeedReaderUninstall
 {
     private const string AppTitle = "Anagnosis Uninstall";
     private const string DefaultRegSubKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Anagnosis";
+    private const string RunRegPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string RunValueName = "Anagnosis";
+    private const string SettingsRegPath = @"Software\Anagnosis";
 
     private static bool HasArg(string[] args, string flag)
     {
@@ -25,6 +29,48 @@ internal static class SpeedReaderUninstall
         Match m = Regex.Match(json, "\"" + Regex.Escape(key) + "\"\\s*:\\s*\"((?:\\\\.|[^\"])*)\"");
         if (!m.Success) return null;
         return Regex.Unescape(m.Groups[1].Value);
+    }
+
+    private static void StopRunningApp(string installDir)
+    {
+        string appExe = Path.Combine(installDir, "Anagnosis.exe");
+        if (File.Exists(appExe))
+        {
+            try
+            {
+                using (Process p = Process.Start(new ProcessStartInfo
+                {
+                    FileName = appExe,
+                    Arguments = "--quit",
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                }))
+                {
+                    if (p != null) p.WaitForExit(1200);
+                }
+            }
+            catch { }
+        }
+
+        try
+        {
+            foreach (Process proc in Process.GetProcessesByName("Anagnosis"))
+            {
+                try
+                {
+                    if (!proc.HasExited)
+                    {
+                        proc.WaitForExit(600);
+                        if (!proc.HasExited) proc.Kill();
+                    }
+                }
+                catch { }
+                finally { proc.Dispose(); }
+            }
+        }
+        catch { }
+
+        Thread.Sleep(250);
     }
 
     [STAThread]
@@ -75,7 +121,20 @@ internal static class SpeedReaderUninstall
             purgeData = clearPrefs == DialogResult.Yes;
         }
 
-        // 1. Remove Start Menu shortcut
+        // 0. Stop running background tray host
+        StopRunningApp(installDir);
+
+        // 1. Remove Windows Startup Run entry
+        try
+        {
+            using (RegistryKey runKey = Registry.CurrentUser.OpenSubKey(RunRegPath, true))
+            {
+                if (runKey != null) runKey.DeleteValue(RunValueName, false);
+            }
+        }
+        catch { }
+
+        // 2. Remove Start Menu shortcut
         try
         {
             if (!string.IsNullOrEmpty(shortcutPath) && File.Exists(shortcutPath))
@@ -85,7 +144,7 @@ internal static class SpeedReaderUninstall
         }
         catch { }
 
-        // 2. Remove HKCU Installed Apps / Uninstall registry key
+        // 3. Remove HKCU Installed Apps / Uninstall registry key
         try
         {
             if (!string.IsNullOrEmpty(regSubKey))
@@ -95,9 +154,14 @@ internal static class SpeedReaderUninstall
         }
         catch { }
 
-        // 3. Remove local user profile/preferences cache if requested
+        // 4. Remove local user profile/preferences cache if requested
         if (purgeData)
         {
+            try
+            {
+                Registry.CurrentUser.DeleteSubKeyTree(SettingsRegPath, false);
+            }
+            catch { }
             try
             {
                 string overrideDir = Environment.GetEnvironmentVariable("ANAGNOSIS_DATA");
@@ -112,7 +176,7 @@ internal static class SpeedReaderUninstall
             catch { }
         }
 
-        // 4. Delete all installed subdirectories and files except running Uninstall.exe
+        // 5. Delete all installed subdirectories and files except running Uninstall.exe
         try
         {
             foreach (string subDir in Directory.GetDirectories(installDir))
@@ -128,7 +192,7 @@ internal static class SpeedReaderUninstall
         }
         catch { }
 
-        // 5. Schedule immediate self-removal of Uninstall.exe and install directory once process exits
+        // 6. Schedule immediate self-removal of Uninstall.exe and install directory once process exits
         try
         {
             string cmdArgs = "/c ping 127.0.0.1 -n 2 > nul & del /f /q \"" + exePath + "\" > nul 2>&1 & rmdir /s /q \"" + installDir + "\" > nul 2>&1";

@@ -6,6 +6,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Reflection;
 using System.Text;
+using System.Threading;
 using System.Windows.Forms;
 
 internal static class SpeedReaderSetup
@@ -14,6 +15,8 @@ internal static class SpeedReaderSetup
     private const string PublisherName = "Anagnosis";
     private const string ResourceName = "Anagnosis.Payload.zip";
     private const string DefaultUninstallBase = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\";
+    private const string RunRegPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string RunValueName = "Anagnosis";
 
     private static bool HasArg(string[] args, string flag)
     {
@@ -54,6 +57,48 @@ internal static class SpeedReaderSetup
         return Path.Combine(roaming, "Microsoft", "Windows", "Start Menu", "Programs", "Anagnosis.lnk");
     }
 
+    private static void StopExistingInstance(string fullInstallDir)
+    {
+        string existingExe = Path.Combine(fullInstallDir, "Anagnosis.exe");
+        if (File.Exists(existingExe))
+        {
+            try
+            {
+                using (Process p = Process.Start(new ProcessStartInfo
+                {
+                    FileName = existingExe,
+                    Arguments = "--quit",
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                }))
+                {
+                    if (p != null) p.WaitForExit(1500);
+                }
+            }
+            catch { }
+        }
+
+        try
+        {
+            foreach (Process proc in Process.GetProcessesByName("Anagnosis"))
+            {
+                try
+                {
+                    if (!proc.HasExited)
+                    {
+                        proc.WaitForExit(800);
+                        if (!proc.HasExited) proc.Kill();
+                    }
+                }
+                catch { }
+                finally { proc.Dispose(); }
+            }
+        }
+        catch { }
+
+        Thread.Sleep(250);
+    }
+
     private static void CreateShortcut(string shortcutPath, string targetExe, string workingDir, string description)
     {
         string dir = Path.GetDirectoryName(shortcutPath);
@@ -77,9 +122,11 @@ internal static class SpeedReaderSetup
         string registryKeyName,
         string appVersion,
         bool createStartMenu,
+        bool enableAutoStart,
         bool launchAfter)
     {
         string fullInstallDir = Path.GetFullPath(installDir);
+        StopExistingInstance(fullInstallDir);
         Directory.CreateDirectory(fullInstallDir);
 
         long totalBytes = 0;
@@ -116,12 +163,28 @@ internal static class SpeedReaderSetup
 
         string appExe = Path.Combine(fullInstallDir, "Anagnosis.exe");
         string uninstallExe = Path.Combine(fullInstallDir, "Uninstall.exe");
+        string extDir = Path.Combine(fullInstallDir, "browser-extension");
 
         string createdShortcut = "";
         if (createStartMenu && !string.IsNullOrWhiteSpace(shortcutPath))
         {
-            CreateShortcut(shortcutPath, appExe, fullInstallDir, "Anagnosis — Offline RSVP Speed Reader");
+            CreateShortcut(shortcutPath, appExe, fullInstallDir, "Anagnosis — Background RSVP Speed Reader");
             createdShortcut = Path.GetFullPath(shortcutPath);
+        }
+
+        using (RegistryKey runKey = Registry.CurrentUser.CreateSubKey(RunRegPath))
+        {
+            if (runKey != null)
+            {
+                if (enableAutoStart)
+                {
+                    runKey.SetValue(RunValueName, "\"" + appExe + "\"", RegistryValueKind.String);
+                }
+                else
+                {
+                    runKey.DeleteValue(RunValueName, false);
+                }
+            }
         }
 
         string regSubKey = DefaultUninstallBase + (string.IsNullOrWhiteSpace(registryKeyName) ? "Anagnosis" : registryKeyName.Trim());
@@ -149,6 +212,8 @@ internal static class SpeedReaderSetup
             + "  \"installDir\": \"" + EscapeJson(fullInstallDir) + "\",\n"
             + "  \"shortcutPath\": \"" + EscapeJson(createdShortcut) + "\",\n"
             + "  \"registrySubKey\": \"" + EscapeJson(regSubKey) + "\",\n"
+            + "  \"autoStart\": " + (enableAutoStart ? "true" : "false") + ",\n"
+            + "  \"browserExtensionDir\": \"" + EscapeJson(Directory.Exists(extDir) ? extDir : "") + "\",\n"
             + "  \"installedBytes\": " + totalBytes + "\n"
             + "}\n";
         File.WriteAllText(Path.Combine(fullInstallDir, "install-receipt.json"), receiptJson, new UTF8Encoding(false));
@@ -169,7 +234,7 @@ internal static class SpeedReaderSetup
         Form form = new Form
         {
             Text = ProductName + " " + version + " Setup",
-            ClientSize = new Size(520, 300),
+            ClientSize = new Size(520, 330),
             FormBorderStyle = FormBorderStyle.FixedDialog,
             MaximizeBox = false,
             MinimizeBox = false,
@@ -192,7 +257,7 @@ internal static class SpeedReaderSetup
 
         Label subtitle = new Label
         {
-            Text = "Offline desktop RSVP speed reader · No account · No network · Version " + version,
+            Text = "Background RSVP speed reader · Web pages & desktop harnesses · Version " + version,
             ForeColor = Color.FromArgb(164, 223, 192),
             Location = new Point(23, 48),
             AutoSize = true,
@@ -202,14 +267,14 @@ internal static class SpeedReaderSetup
         {
             Text = "Install folder (per-user, no administrator rights required):",
             ForeColor = Color.FromArgb(159, 178, 170),
-            Location = new Point(23, 86),
+            Location = new Point(23, 84),
             AutoSize = true,
         };
 
         TextBox dirInput = new TextBox
         {
             Text = defaultDir,
-            Location = new Point(24, 110),
+            Location = new Point(24, 108),
             Size = new Size(382, 26),
             BackColor = Color.FromArgb(22, 38, 46),
             ForeColor = Color.FromArgb(237, 243, 239),
@@ -219,7 +284,7 @@ internal static class SpeedReaderSetup
         Button browseBtn = new Button
         {
             Text = "Browse…",
-            Location = new Point(414, 108),
+            Location = new Point(414, 106),
             Size = new Size(82, 28),
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(24, 42, 50),
@@ -241,16 +306,25 @@ internal static class SpeedReaderSetup
         {
             Text = "Create Windows Start menu shortcut",
             Checked = true,
-            Location = new Point(25, 152),
+            Location = new Point(25, 148),
+            AutoSize = true,
+            ForeColor = Color.FromArgb(237, 243, 239),
+        };
+
+        CheckBox chkAutoStart = new CheckBox
+        {
+            Text = "Start Anagnosis in the system tray when Windows starts",
+            Checked = true,
+            Location = new Point(25, 176),
             AutoSize = true,
             ForeColor = Color.FromArgb(237, 243, 239),
         };
 
         CheckBox chkLaunch = new CheckBox
         {
-            Text = "Launch Anagnosis when setup finishes",
+            Text = "Launch Anagnosis into the system tray when setup finishes",
             Checked = true,
-            Location = new Point(25, 180),
+            Location = new Point(25, 204),
             AutoSize = true,
             ForeColor = Color.FromArgb(237, 243, 239),
         };
@@ -259,14 +333,14 @@ internal static class SpeedReaderSetup
         {
             Text = "Clean uninstall is registered in Windows Settings → Installed Apps.",
             ForeColor = Color.FromArgb(159, 178, 170),
-            Location = new Point(23, 216),
+            Location = new Point(23, 244),
             Size = new Size(472, 22),
         };
 
         Button installBtn = new Button
         {
             Text = "Install",
-            Location = new Point(312, 252),
+            Location = new Point(312, 280),
             Size = new Size(92, 32),
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(34, 78, 66),
@@ -276,7 +350,7 @@ internal static class SpeedReaderSetup
         Button cancelBtn = new Button
         {
             Text = "Cancel",
-            Location = new Point(412, 252),
+            Location = new Point(412, 280),
             Size = new Size(84, 32),
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(24, 42, 50),
@@ -289,7 +363,7 @@ internal static class SpeedReaderSetup
         {
             installBtn.Enabled = false;
             cancelBtn.Enabled = false;
-            statusLabel.Text = "Installing offline files and Start menu shortcut…";
+            statusLabel.Text = "Installing Anagnosis background host and browser extension…";
             form.Refresh();
             try
             {
@@ -299,10 +373,12 @@ internal static class SpeedReaderSetup
                     regKeyName,
                     version,
                     chkStartMenu.Checked,
+                    chkAutoStart.Checked,
                     chkLaunch.Checked);
                 MessageBox.Show(
                     form,
-                    ProductName + " has been installed to:\n" + dirInput.Text.Trim(),
+                    ProductName + " has been installed to:\n" + dirInput.Text.Trim()
+                        + "\n\nHold any word still for 2 seconds (or press Alt+Shift+R) to pop up the reader.",
                     ProductName + " Setup",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
@@ -321,7 +397,7 @@ internal static class SpeedReaderSetup
         form.Controls.AddRange(new Control[]
         {
             title, subtitle, dirLabel, dirInput, browseBtn,
-            chkStartMenu, chkLaunch, statusLabel, installBtn, cancelBtn,
+            chkStartMenu, chkAutoStart, chkLaunch, statusLabel, installBtn, cancelBtn,
         });
         form.AcceptButton = installBtn;
         form.CancelButton = cancelBtn;
@@ -337,11 +413,13 @@ internal static class SpeedReaderSetup
 
         string version = Assembly.GetExecutingAssembly().GetName().Version != null
             ? Assembly.GetExecutingAssembly().GetName().Version.ToString(3)
-            : "0.9.151";
+            : "0.10.0";
 
         bool silent = HasArg(args, "--silent") || HasArg(args, "/S") || HasArg(args, "/quiet");
+        bool launch = HasArg(args, "--launch");
         bool noLaunch = HasArg(args, "--no-launch");
         bool noShortcut = HasArg(args, "--no-shortcut");
+        bool noStartup = HasArg(args, "--no-startup");
         string installDir = ArgValue(args, "--install-dir") ?? DefaultInstallDir();
         string shortcutPath = ArgValue(args, "--shortcut-path") ?? DefaultStartMenuShortcut();
         string regKeyName = ArgValue(args, "--registry-key") ?? "Anagnosis";
@@ -350,7 +428,14 @@ internal static class SpeedReaderSetup
         {
             try
             {
-                PerformInstall(installDir, shortcutPath, regKeyName, version, !noShortcut, !noLaunch && !silent);
+                PerformInstall(
+                    installDir,
+                    shortcutPath,
+                    regKeyName,
+                    version,
+                    !noShortcut,
+                    !noStartup,
+                    launch && !noLaunch);
                 return 0;
             }
             catch (Exception ex)

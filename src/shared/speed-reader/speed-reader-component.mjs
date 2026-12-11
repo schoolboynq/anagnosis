@@ -381,7 +381,6 @@ export function resolveSpeakerLabel(surfaceEl, doc = surfaceEl?.ownerDocument) {
   const docTitle =
     doc?.querySelector?.("#sr-doc-title, #record-title")?.textContent?.trim?.() || "";
   if (docTitle) return docTitle.slice(0, 42);
-  if (surfaceEl.id === "sp-local-reader-surface") return "Companion";
   return "Reader";
 }
 
@@ -460,6 +459,37 @@ export function createSpeedReaderController(options = {}) {
     styleNode.href = options.cssHref;
     styleNode.dataset.hlRsvpStyle = "true";
     (doc.head ?? doc.documentElement).append(styleNode);
+  }
+
+  const pauseOnBlur = options.pauseOnBlur !== false;
+
+  function emitStateChange() {
+    if (typeof options.onStateChange !== "function") return;
+    try {
+      options.onStateChange(
+        active
+          ? {
+              open: true,
+              state: active.state,
+              latched: Boolean(active.latched),
+              wheelSector: active.wheelSession?.sector ?? null,
+              drawerOpen: Boolean(active.dom?.drawer && !active.dom.drawer.hidden),
+              wpm: settings.wpm,
+              mode: settings.mode,
+            }
+          : {
+              open: false,
+              state: "closed",
+              latched: false,
+              wheelSector: null,
+              drawerOpen: false,
+              wpm: settings.wpm,
+              mode: settings.mode,
+            },
+      );
+    } catch {
+      /* ignore shell callback error */
+    }
   }
 
   let destroyed = false;
@@ -717,6 +747,7 @@ export function createSpeedReaderController(options = {}) {
       const availH = Math.max(0, Math.floor(drawerBottomCeiling - closedBottom));
       drawer.style.maxHeight = `${availH}px`;
     }
+    emitStateChange();
   }
 
   function syncLatchUi() {
@@ -758,6 +789,7 @@ export function createSpeedReaderController(options = {}) {
 
     syncLatchUi();
     renderStage(reason);
+    emitStateChange();
 
     if (prevState !== nextState && active.srNode) {
       const unit = active.units[active.unitIndex];
@@ -1797,9 +1829,10 @@ export function createSpeedReaderController(options = {}) {
       doc,
       "section",
       {
+        ...(options.cardId ? { id: options.cardId } : {}),
         class: "hl-rsvp",
         role: "dialog",
-        "aria-label": "Speed reader",
+        "aria-label": options.ariaLabel || "Anagnosis speed reader",
         "data-no-places": "true",
         "data-state": "paused",
         "data-orp": settings.orpHighlight ? "on" : "off",
@@ -2225,6 +2258,7 @@ export function createSpeedReaderController(options = {}) {
           }
           syncLatchUi();
           renderStage();
+          emitStateChange();
           return;
         }
 
@@ -2253,7 +2287,7 @@ export function createSpeedReaderController(options = {}) {
     };
 
     const onWinBlur = () => {
-      if (!active) return;
+      if (!active || !pauseOnBlur) return;
       if (active.state === "reading") {
         setOverlayState("paused");
       } else if (active.state === "scrubbing") {
