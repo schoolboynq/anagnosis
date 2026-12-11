@@ -1,0 +1,288 @@
+:root {
+  --bg-deep: #0b1419;
+  --bg-panel: #122129;
+  --ink: #edf3ef;
+  --muted: #aabcb5;
+  --faint: #8a9c95;
+  --mint: #a4dfc0;
+  --gold: #dcc68e;
+  --hair: rgba(231, 237, 233, 0.09);
+  --hair-strong: rgba(231, 237, 233, 0.18);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 326px;
+  background: var(--bg-deep);
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+}
+
+.ext-shell {
+  padding: 13px 14px 12px;
+  display: grid;
+  gap: 10px;
+  border: 1px solid color-mix(in srgb, var(--mint) 24%, transparent);
+  background:
+    radial-gradient(circle at 90% -10%, color-mix(in srgb, var(--mint) 12%, transparent), transparent 48%),
+    var(--bg-deep);
+}
+
+.ext-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ext-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ext-emblem {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--mint) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mint) 28%, transparent);
+}
+
+.ext-title {
+  font-family: Georgia, serif;
+  font-size: 18px;
+  letter-spacing: 0.015em;
+}
+
+.ext-title em {
+  font-style: normal;
+  color: var(--mint);
+}
+
+.ext-sub {
+  font-family: Consolas, monospace;
+  font-size: 10px;
+  color: var(--faint);
+}
+
+.ext-pill {
+  font-family: Consolas, monospace;
+  font-size: 10.5px;
+  color: var(--gold);
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+}
+
+.ext-card {
+  display: grid;
+  gap: 9px;
+  padding: 10px 11px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--bg-panel) 84%, transparent);
+  border: 1px solid var(--hair);
+}
+
+.ext-toggles {
+  gap: 7px;
+}
+
+.ext-speed-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ext-label {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.ext-presets {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.ext-chip {
+  appearance: none;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 4px;
+  border: 1px solid var(--hair);
+  background: transparent;
+  color: var(--muted);
+  font-family: Consolas, monospace;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.ext-chip:hover {
+  color: var(--ink);
+  border-color: var(--hair-strong);
+}
+
+.ext-chip[aria-pressed="true"] {
+  color: var(--mint);
+  border-color: color-mix(in srgb, var(--mint) 46%, transparent);
+  background: color-mix(in srgb, var(--mint) 14%, transparent);
+}
+
+.ext-range {
+  width: 100%;
+  accent-color: var(--mint);
+  cursor: pointer;
+  margin: 0;
+}
+
+.ext-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.ext-row-tight {
+  cursor: default;
+}
+
+.ext-row input[type="checkbox"] {
+  accent-color: var(--mint);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.ext-seg {
+  display: inline-flex;
+  gap: 4px;
+  padding: 2px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--hair);
+}
+
+.ext-seg-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 4px;
+  padding: 3px 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.ext-seg-btn[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--mint) 16%, transparent);
+  color: var(--mint);
+  font-weight: 600;
+}
+
+.ext-theme-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ext-theme-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid var(--hair-strong);
+  flex: none;
+}
+
+.ext-select {
+  height: 24px;
+  max-width: 168px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid var(--hair-strong);
+  background: rgba(8, 15, 19, 0.9);
+  color: var(--ink);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.ext-actions {
+  display: grid;
+  gap: 6px;
+}
+
+.ext-btn {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--hair-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.ext-btn:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.ext-btn-primary {
+  border-color: color-mix(in srgb, var(--mint) 48%, transparent);
+  background: color-mix(in srgb, var(--mint) 15%, transparent);
+  color: var(--mint);
+  font-weight: 600;
+}
+
+.ext-btn-primary:hover {
+  background: color-mix(in srgb, var(--mint) 24%, transparent);
+}
+
+kbd {
+  font-family: Consolas, monospace;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--mint) 34%, transparent);
+  background: rgba(0, 0, 0, 0.25);
+  color: inherit;
+}
+
+.ext-hint {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--faint);
+}
+
+.ext-hint strong {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.ext-status {
+  font-size: 11.5px;
+  color: var(--gold);
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--gold) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gold) 26%, transparent);
+}
