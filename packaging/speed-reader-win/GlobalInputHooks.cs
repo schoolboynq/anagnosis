@@ -17,13 +17,17 @@ internal sealed class GlobalInputHooks : IDisposable
     private const int WH_MOUSE_LL = 14;
     private const int WH_KEYBOARD_LL = 13;
 
+    private const int WM_CANCELMODE = 0x001F;
     private const int WM_MOUSEMOVE = 0x0200;
     private const int WM_LBUTTONDOWN = 0x0201;
     private const int WM_LBUTTONUP = 0x0202;
     private const int WM_RBUTTONDOWN = 0x0204;
+    private const int WM_RBUTTONUP = 0x0205;
     private const int WM_MBUTTONDOWN = 0x0207;
     private const int WM_MOUSEWHEEL = 0x020A;
     private const int WM_MOUSEHWHEEL = 0x020E;
+
+    private const uint GA_ROOT = 2;
 
     private const int WM_KEYDOWN = 0x0100;
     private const int WM_SYSKEYDOWN = 0x0104;
@@ -38,7 +42,7 @@ internal sealed class GlobalInputHooks : IDisposable
     private const int VK_CONTROL = 0x11;
     private const int VK_MENU = 0x12;
 
-    private const int StillnessJitterPx = 3;
+    private const int StillnessJitterPx = 4;
 
     private delegate IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam);
 
@@ -80,6 +84,15 @@ internal sealed class GlobalInputHooks : IDisposable
     [DllImport("user32.dll")]
     private static extern short GetAsyncKeyState(int vKey);
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr WindowFromPoint(POINT pt);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetAncestor(IntPtr hwnd, uint gaFlags);
+
+    [DllImport("user32.dll")]
+    private static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+
     private readonly Control _invoker;
     private readonly HookProc _mouseProc;
     private readonly HookProc _keyProc;
@@ -95,10 +108,20 @@ internal sealed class GlobalInputHooks : IDisposable
     private int _armDownX;
     private int _armDownY;
 
+    // Virtual drag tracking while Engaged: swallow WM_MOUSEMOVE so underlying apps never highlight text
+    private int _engagedAnchorX;
+    private int _engagedAnchorY;
+    private int _engagedVirtualX;
+    private int _engagedVirtualY;
+    private IntPtr _engagedSourceHwnd = IntPtr.Zero;
+    private bool _swallowNextLButtonUp;
+    private bool _swallowNextRButtonUp;
+
     public event Action<int, int> StillPressStarted;
     public event Action StillPressCancelled;
     public event Action<int, int> EngagedPointerMove;
     public event Action<int, int, bool> EngagedPointerUp;
+    public event Action EngagedRightClickLock;
     public event Action<int, int, bool> GlobalWheelDelta;
     public event Action LockedOutsideClick;
     public event Action PausedOutsideClick;
@@ -132,7 +155,16 @@ internal sealed class GlobalInputHooks : IDisposable
         get { return _mode; }
         set
         {
+            OverlayInteractionMode prev = _mode;
             _mode = value;
+            if (value == OverlayInteractionMode.Engaged && prev != OverlayInteractionMode.Engaged)
+            {
+                _engagedAnchorX = _armDownX;
+                _engagedAnchorY = _armDownY;
+                _engagedVirtualX = _armDownX;
+                _engagedVirtualY = _armDownY;
+                CancelUnderlyingCaptureAt(_armDownX, _armDownY);
+            }
             if (value != OverlayInteractionMode.Closed)
             {
                 _armingDown = false;
@@ -140,9 +172,48 @@ internal sealed class GlobalInputHooks : IDisposable
             }
             else
             {
+                _swallowNextLButtonUp = false;
+                _swallowNextRButtonUp = false;
                 EnsureKeyHookInstalled(false);
             }
         }
+    }
+
+    private void CancelUnderlyingCaptureAt(int x, int y)
+    {
+        try
+        {
+            IntPtr hwnd = WindowFromPoint(new POINT { X = x, Y = y });
+            _engagedSourceHwnd = hwnd;
+            if (hwnd != IntPtr.Zero)
+            {
+                PostMessage(hwnd, WM_CANCELMODE, IntPtr.Zero, IntPtr.Zero);
+                IntPtr root = GetAncestor(hwnd, GA_ROOT);
+                if (root != IntPtr.Zero && root != hwnd)
+                {
+                    PostMessage(root, WM_CANCELMODE, IntPtr.Zero, IntPtr.Zero);
+                }
+            }
+        }
+        catch { }
+    }
+
+    private void CancelSourceCapture()
+    {
+        try
+        {
+            IntPtr hwnd = _engagedSourceHwnd;
+            if (hwnd != IntPtr.Zero)
+            {
+                PostMessage(hwnd, WM_CANCELMODE, IntPtr.Zero, IntPtr.Zero);
+                IntPtr root = GetAncestor(hwnd, GA_ROOT);
+                if (root != IntPtr.Zero && root != hwnd)
+                {
+                    PostMessage(root, WM_CANCELMODE, IntPtr.Zero, IntPtr.Zero);
+                }
+            }
+        }
+        catch { }
     }
 
     public void InstallMouseHook()
@@ -196,17 +267,50 @@ internal sealed class GlobalInputHooks : IDisposable
         int y = data.pt.Y;
         Point pt = new Point(x, y);
 
-        // 1. ENGAGED (holding left mouse button continuously after 2s arm -> 4-way wheel)
+        // Swallow matching button-up events right after a right-click Lock-In so no context menu or stray click leaks
+        if (msg == WM_RBUTTONUP && _swallowNextRButtonUp)
+        {
+            _swallowNextRButtonUp = false;
+            return (IntPtr)1;
+        }
+        if (msg == WM_LBUTTONUP && _swallowNextLButtonUp)
+        {
+            _swallowNextLButtonUp = false;
+            CancelSourceCapture();
+            return (IntPtr)1;
+        }
+
+        // 1. ENGAGED (holding left mouse button after 2s arm)
         if (_mode == OverlayInteractionMode.Engaged)
         {
             if (msg == WM_MOUSEMOVE)
             {
-                PostAction(() => { if (EngagedPointerMove != null) EngagedPointerMove(x, y); });
-                return CallNextHookEx(_mouseHook, nCode, wParam, lParam);
+                // Accumulate relative deltas while pinning the OS cursor so underlying apps NEVER highlight text
+                int dx = x - _engagedAnchorX;
+                int dy = y - _engagedAnchorY;
+                _engagedVirtualX += dx;
+                _engagedVirtualY += dy;
+                int vx = _engagedVirtualX;
+                int vy = _engagedVirtualY;
+                PostAction(() => { if (EngagedPointerMove != null) EngagedPointerMove(vx, vy); });
+                return (IntPtr)1;
             }
             if (msg == WM_LBUTTONUP)
             {
-                PostAction(() => { if (EngagedPointerUp != null) EngagedPointerUp(x, y, false); });
+                int vx = _engagedVirtualX;
+                int vy = _engagedVirtualY;
+                CancelSourceCapture();
+                PostAction(() => { if (EngagedPointerUp != null) EngagedPointerUp(vx, vy, false); });
+                return (IntPtr)1;
+            }
+            if (msg == WM_RBUTTONDOWN)
+            {
+                // Right-click while holding locks hands-free immediately and suppresses context menu & LMB release
+                _mode = OverlayInteractionMode.Locked;
+                _swallowNextRButtonUp = true;
+                _swallowNextLButtonUp = true;
+                CancelSourceCapture();
+                PostAction(() => { if (EngagedRightClickLock != null) EngagedRightClickLock(); });
                 return (IntPtr)1;
             }
             if (msg == WM_MOUSEWHEEL || msg == WM_MOUSEHWHEEL)
@@ -217,11 +321,6 @@ internal sealed class GlobalInputHooks : IDisposable
                 int dx = msg == WM_MOUSEHWHEEL ? wheelDelta : 0;
                 PostAction(() => { if (GlobalWheelDelta != null) GlobalWheelDelta(dy, dx, shift); });
                 return (IntPtr)1;
-            }
-            if (msg == WM_RBUTTONDOWN)
-            {
-                PostAction(() => { if (EngagedPointerUp != null) EngagedPointerUp(x, y, true); });
-                return CallNextHookEx(_mouseHook, nCode, wParam, lParam);
             }
             return CallNextHookEx(_mouseHook, nCode, wParam, lParam);
         }
@@ -238,11 +337,12 @@ internal sealed class GlobalInputHooks : IDisposable
                 PostAction(() => { if (GlobalWheelDelta != null) GlobalWheelDelta(dy, dx, shift); });
                 return (IntPtr)1;
             }
-            if (msg == WM_LBUTTONDOWN || msg == WM_MBUTTONDOWN)
+            if (msg == WM_LBUTTONDOWN || msg == WM_MBUTTONDOWN || msg == WM_RBUTTONDOWN)
             {
                 bool inPopup = _isPointInPopup != null && _isPointInPopup(pt);
                 if (!inPopup)
                 {
+                    if (msg == WM_RBUTTONDOWN) _swallowNextRButtonUp = true;
                     PostAction(() => { if (LockedOutsideClick != null) LockedOutsideClick(); });
                     return (IntPtr)1;
                 }

@@ -245,7 +245,7 @@ export async function buildWindowsSpeedReaderInstaller({ outdir, extOutdir } = {
         "- Tray menu: right-click the Anagnosis tray icon to toggle Hold-to-Read, open the full Reader Window, toggle Start with Windows, or open the bundled Chrome/Edge extension folder.",
         "",
         "Reading controls:",
-        "- 4-way directional wheel while engaged: release in center to pause; push UP and release to Lock-In hands-free (mint at rest); pull DOWN and release to pause with the controls drawer open; drag LEFT/RIGHT to scrub word by word (~1 word per 4 px, gold + whisper lane; return to center resumes).",
+        "- Reading gestures while engaged: right-click to Lock-In hands-free (mint at rest); release in center to pause; pull DOWN and release to pause with the controls drawer open; drag LEFT/RIGHT to scrub word by word (~1 word per 4 px, gold + whisper lane; return to center resumes). Text highlighting is blocked while the reader is active.",
         "- LOCKED interrupts: Space or ▶ toggles hands-free LOCKED reading; first click anywhere pauses and swallows the click; second outside click dismisses; Esc dismisses in one.",
         "- Contextual scroll wheel & sticky speed: scroll wheel adjusts WPM (±25 WPM per detent, 100-1000 WPM, saved stickily) while LOCKED or engaged, and steps ±1 word over the lens while PAUSED.",
         "- Sentinels & scrub: fenced code blocks and tables collapse into semantic sentinel cards (CODE / TABLE) that auto-pause on arrival; right-drag, progress rail, and arrow keys also scrub.",

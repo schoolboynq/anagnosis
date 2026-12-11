@@ -168,11 +168,12 @@ internal sealed class PopupForm : Form
         if (!_ready)
         {
             _pendingOpenJson = json;
-            _pendingActivate = !autoHold;
+            _pendingActivate = true;
             return;
         }
 
-        ShowPositioned(!autoHold);
+        // Activating the popup cancels mouse capture in the underlying window so moving never highlights text
+        ShowPositioned(true);
         PostJson(json);
     }
 
@@ -196,6 +197,12 @@ internal sealed class PopupForm : Form
     {
         if (!_ready || !Visible) return;
         PostJson("{\"type\":\"globalPointerMove\",\"screenX\":" + screenX + ",\"screenY\":" + screenY + "}");
+    }
+
+    public void SendGlobalRightClickLock()
+    {
+        if (!_ready || !Visible) return;
+        PostJson("{\"type\":\"globalRightClickLock\"}");
     }
 
     public void SendGlobalPointerUp(int screenX, int screenY, bool canceled)

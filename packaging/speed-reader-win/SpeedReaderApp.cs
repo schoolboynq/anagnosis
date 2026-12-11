@@ -426,6 +426,7 @@ internal static class SpeedReaderApp
             _hooks.StillPressCancelled += CancelArming;
             _hooks.EngagedPointerMove += (x, y) => _popup.SendGlobalPointerMove(x, y);
             _hooks.EngagedPointerUp += (x, y, canceled) => _popup.SendGlobalPointerUp(x, y, canceled);
+            _hooks.EngagedRightClickLock += () => _popup.SendGlobalRightClickLock();
             _hooks.GlobalWheelDelta += (dy, dx, shift) => _popup.SendGlobalWheel(dy, dx, shift);
             _hooks.LockedOutsideClick += () => _popup.SendPause();
             _hooks.PausedOutsideClick += () => _popup.DismissPopup();

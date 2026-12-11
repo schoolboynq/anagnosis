@@ -1,4 +1,18 @@
 /* Extension overlay isolation: always sit above host site layers and resist host CSS resets */
+html.hl-rsvp-lock,
+html.hl-rsvp-lock body,
+html.hl-rsvp-lock *,
+html.hl-rsvp-lock *::before,
+html.hl-rsvp-lock *::after {
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  user-select: none !important;
+}
+
+html.hl-rsvp-lock ::selection {
+  background: transparent !important;
+}
+
 .hl-rsvp-arm {
   z-index: 2147483647 !important;
   height: 3px !important;

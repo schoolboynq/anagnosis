@@ -603,6 +603,7 @@ export function createSpeedReaderController(options = {}) {
   let suppressNextClickUntil = 0;
   let suppressContextMenuUntil = 0;
   let suppressArmUntil = 0;
+  let lastRightActionAt = 0;
 
   let active = null;
 
@@ -619,6 +620,26 @@ export function createSpeedReaderController(options = {}) {
     options.onSettingsChange?.(settings);
     if (active) {
       syncSettingsControls();
+    }
+  }
+
+  function clearNativeSelection(surfaceEl = active?.surface) {
+    try {
+      const sel = win.getSelection?.();
+      if (sel && (sel.rangeCount > 0 || String(sel).length > 0)) {
+        sel.removeAllRanges?.();
+      }
+    } catch {
+      /* ignore */
+    }
+    try {
+      const rootNode = surfaceEl?.getRootNode?.();
+      if (rootNode && rootNode !== doc && typeof rootNode.getSelection === "function") {
+        const ssel = rootNode.getSelection();
+        if (ssel && ssel.rangeCount > 0) ssel.removeAllRanges?.();
+      }
+    } catch {
+      /* ignore */
     }
   }
 
@@ -1177,8 +1198,7 @@ export function createSpeedReaderController(options = {}) {
     let stateText = overrideBadge || active.flashBadge || "";
     if (!stateText) {
       if (active.state === "reading") {
-        if (active.wheelSession?.sector === "up") stateText = "Lock-In ↑";
-        else if (active.wheelSession?.sector === "down") stateText = "Controls ↓";
+        if (active.wheelSession?.sector === "down") stateText = "Controls ↓";
         else if (active.throttling) stateText = "Speed";
         else if (active.latched) stateText = settings.mode === "2w" ? "Locked · 2w" : "Locked";
         else stateText = settings.mode === "2w" ? "Reading · 2w" : "Reading";
@@ -1225,16 +1245,14 @@ export function createSpeedReaderController(options = {}) {
       dom.throttleMeter.hidden = true;
       dom.wpmLabel.textContent = `${settings.wpm} wpm · ${settings.mode}`;
       if (active.state === "reading") {
-        if (active.wheelSession?.sector === "up") {
-          dom.hudText.textContent = "Release to lock hands-free (wheel = WPM)";
-        } else if (active.wheelSession?.sector === "down") {
+        if (active.wheelSession?.sector === "down") {
           dom.hudText.textContent = "Release to pause & open controls";
         } else if (active.latched) {
           dom.hudText.textContent = "Locked · scroll WPM · click to pause";
         } else {
           dom.hudText.textContent = active.isTouchSession
-            ? "Holding · ↑ Lock · ↓ Controls · ←/→ Scrub"
-            : "Holding · ↑ Lock · ↓ Controls · ←/→ Scrub · wheel WPM";
+            ? "Holding · ↓ Controls · ←/→ Scrub"
+            : "Holding · Right-click Lock · ↓ Controls · ←/→ Scrub · wheel WPM";
         }
       } else if (active.state === "scrubbing") {
         const deltaWords =
@@ -1391,6 +1409,42 @@ export function createSpeedReaderController(options = {}) {
   }
 
   /**
+   * Lock into hands-free reading immediately (used by right-click lock & host bridges).
+   */
+  function lockHandsFree() {
+    if (!active) return false;
+    suppressContextMenuUntil = Date.now() + 2000;
+    suppressNextClickUntil = Date.now() + 500;
+    clearNativeSelection();
+
+    if (active.state === "reading" || active.state === "scrubbing") {
+      const pausedForDown = Boolean(active.wheelSession?.holdPausedForDown);
+      const wasScrubbing = active.state === "scrubbing";
+      clearWheelSession();
+      active.latched = true;
+      active.holdPointerId = null;
+      active.scrubPointerId = null;
+      active.railScrubPointerId = null;
+      active.state = "reading";
+      active.card.dataset.state = "reading";
+      if (
+        wasScrubbing ||
+        pausedForDown ||
+        (active.advanceTimer === null && active.advanceRafId === null)
+      ) {
+        scheduleCurrentUnitAdvance(1);
+      }
+      syncLatchUi();
+      renderStage();
+      emitStateChange();
+      return true;
+    }
+
+    beginReadingHold({ latched: true });
+    return Boolean(active?.state === "reading" && active?.latched);
+  }
+
+  /**
    * Toggle hands-free latched reading.
    */
   function toggleLatch() {
@@ -1447,6 +1501,11 @@ export function createSpeedReaderController(options = {}) {
     closing.surface?.classList?.remove?.("hl-rsvp-source-active");
     closing.surfaceObserver?.disconnect?.();
     doc.documentElement.classList.remove("hl-rsvp-lock");
+    if (doc.body?.style) {
+      doc.body.style.userSelect = closing.prevBodyUserSelect ?? "";
+      doc.body.style.webkitUserSelect = closing.prevBodyWebkitUserSelect ?? "";
+    }
+    closing.shadowLockStyle?.remove?.();
     closing.cleanupListeners?.();
     closing.card?.remove();
     const closingUnit = closing.units?.[closing.unitIndex] ?? null;
@@ -1578,12 +1637,27 @@ export function createSpeedReaderController(options = {}) {
     const initialUnitIndex = findUnitIndexForToken(units, startTokenIndex);
     const isTouchSession = pointerType === "touch";
 
-    try {
-      win.getSelection?.()?.removeAllRanges?.();
-    } catch {
-      /* ignore */
-    }
+    clearNativeSelection(surfaceEl);
     doc.documentElement.classList.add("hl-rsvp-lock");
+    const prevBodyUserSelect = doc.body?.style?.userSelect ?? "";
+    const prevBodyWebkitUserSelect = doc.body?.style?.webkitUserSelect ?? "";
+    if (doc.body?.style) {
+      doc.body.style.userSelect = "none";
+      doc.body.style.webkitUserSelect = "none";
+    }
+    let shadowLockStyle = null;
+    try {
+      const rootNode = surfaceEl.getRootNode?.();
+      if (rootNode && rootNode !== doc && rootNode.nodeType === 11) {
+        shadowLockStyle = doc.createElement("style");
+        shadowLockStyle.dataset.hlRsvpShadowLock = "true";
+        shadowLockStyle.textContent =
+          "*, *::before, *::after { -webkit-user-select: none !important; user-select: none !important; } ::selection { background: transparent !important; }";
+        rootNode.append(shadowLockStyle);
+      }
+    } catch {
+      shadowLockStyle = null;
+    }
     surfaceEl.classList?.add?.("hl-rsvp-source-active");
 
     const speakerName =
@@ -1630,7 +1704,7 @@ export function createSpeedReaderController(options = {}) {
       sentinelCard,
     ]);
     const wheelCues = el(doc, "div", { class: "hl-rsvp-wheel-cues", "aria-hidden": "true" }, [
-      el(doc, "span", { class: "hl-rsvp-wheel-cue hl-rsvp-wheel-cue-up", text: "↑ Lock" }),
+      el(doc, "span", { class: "hl-rsvp-wheel-cue hl-rsvp-wheel-cue-up", text: "Right-click Lock" }),
       el(doc, "span", { class: "hl-rsvp-wheel-cue hl-rsvp-wheel-cue-down", text: "↓ ◇ Controls" }),
       el(doc, "span", { class: "hl-rsvp-wheel-cue hl-rsvp-wheel-cue-left", text: "← Rewind" }),
       el(doc, "span", { class: "hl-rsvp-wheel-cue hl-rsvp-wheel-cue-right", text: "→ Forward" }),
@@ -1642,7 +1716,7 @@ export function createSpeedReaderController(options = {}) {
       {
         class: "hl-rsvp-stage",
         title:
-          "Hold left button for 4-way wheel (↑ Lock · ↓ Controls · ←/→ Scrub) · Scroll wheel = WPM when locked/engaged, ±1w when paused",
+          "Hold left button (Right-click = Lock · ↓ Controls · ←/→ Scrub) · Scroll wheel = WPM when locked/engaged, ±1w when paused",
       },
       [
         el(doc, "span", { class: "hl-rsvp-reticle-top", "aria-hidden": "true" }),
@@ -2020,7 +2094,19 @@ export function createSpeedReaderController(options = {}) {
           latched: false,
         });
       } else if (ev.button === 2) {
-        startRightScrub(ev);
+        ev.preventDefault();
+        ev.stopPropagation();
+        ev.stopImmediatePropagation();
+        suppressContextMenuUntil = Date.now() + 2000;
+        const now = Date.now();
+        if (now - lastRightActionAt < 120) return;
+        lastRightActionAt = now;
+        if (active?.state === "reading" && active.latched) {
+          suppressNextClickUntil = now + 450;
+          setOverlayState("paused");
+        } else {
+          lockHandsFree();
+        }
       }
     });
 
@@ -2145,25 +2231,76 @@ export function createSpeedReaderController(options = {}) {
 
     const onSelectStart = (ev) => {
       ev.preventDefault();
+      ev.stopImmediatePropagation?.();
+      clearNativeSelection();
     };
     const onDragStart = (ev) => {
       ev.preventDefault();
     };
+    const onSelectionChangeGuard = () => {
+      if (!active) return;
+      clearNativeSelection();
+    };
+    const onBlockMouseMoveSelection = (ev) => {
+      if (!active) return;
+      if (
+        active.wheelSession ||
+        active.state === "reading" ||
+        active.state === "scrubbing" ||
+        (typeof ev.buttons === "number" && (ev.buttons & 1) !== 0)
+      ) {
+        ev.preventDefault();
+        clearNativeSelection();
+      }
+    };
     const onOverlayContextMenu = (ev) => {
-      if (Date.now() < suppressContextMenuUntil || card.contains(ev.target)) {
+      if (
+        Date.now() < suppressContextMenuUntil ||
+        card.contains(ev.target) ||
+        active?.wheelSession ||
+        active?.state === "reading" ||
+        active?.state === "scrubbing"
+      ) {
         ev.preventDefault();
         ev.stopImmediatePropagation();
       }
     };
     const onDocAuxClick = (ev) => {
-      if (Date.now() < suppressNextClickUntil) {
+      if (Date.now() < suppressNextClickUntil || Date.now() < suppressContextMenuUntil) {
         ev.preventDefault();
         ev.stopImmediatePropagation();
       }
     };
     const onDocMouseDown = (ev) => {
+      if (!active) return;
+      // Note: Per W3C Pointer Events spec, chorded LMB-hold + RMB-press fires `mousedown`
+      // (and `pointermove` with buttons=3), NOT `pointerdown`. Handle right-click lock here
+      // as well with a 120 ms dedup window so single and chorded right-clicks both lock once.
+      if (
+        ev.button === 2 &&
+        (active.wheelSession ||
+          active.state === "reading" ||
+          active.state === "scrubbing" ||
+          card.contains(ev.target))
+      ) {
+        const now = Date.now();
+        suppressContextMenuUntil = now + 2000;
+        ev.preventDefault();
+        ev.stopPropagation();
+        ev.stopImmediatePropagation();
+        if (now - lastRightActionAt >= 120) {
+          lastRightActionAt = now;
+          if (!active.latched) {
+            lockHandsFree();
+          } else {
+            suppressNextClickUntil = now + 450;
+            setOverlayState("paused");
+          }
+        }
+        return;
+      }
       // Suppress OS middle-click autoscroll glyph while LOCKED
-      if (active && active.state === "reading" && active.latched && ev.button === 1) {
+      if (active.state === "reading" && active.latched && ev.button === 1) {
         ev.preventDefault();
         ev.stopImmediatePropagation();
       }
@@ -2171,11 +2308,37 @@ export function createSpeedReaderController(options = {}) {
     const onDocPointerDown = (ev) => {
       if (!active) return;
 
+      // ENGAGED / SCRUBBING: right-click anywhere locks hands-free immediately
+      if (
+        ev.button === 2 &&
+        !active.latched &&
+        (active.wheelSession || active.state === "reading" || active.state === "scrubbing")
+      ) {
+        const now = Date.now();
+        suppressContextMenuUntil = now + 2000;
+        ev.preventDefault();
+        ev.stopPropagation();
+        ev.stopImmediatePropagation();
+        if (now - lastRightActionAt >= 120) {
+          lastRightActionAt = now;
+          lockHandsFree();
+        }
+        return;
+      }
+
       // LOCKED pointer interrupt set
       if (active.state === "reading" && active.latched) {
         if (ev.button === 2) {
+          const now = Date.now();
+          ev.preventDefault();
           ev.stopPropagation();
-          startRightScrub(ev);
+          ev.stopImmediatePropagation();
+          suppressContextMenuUntil = now + 2000;
+          if (now - lastRightActionAt >= 120) {
+            lastRightActionAt = now;
+            suppressNextClickUntil = now + 450;
+            setOverlayState("paused");
+          }
           return;
         }
         if (ev.button === 1) {
@@ -2205,8 +2368,15 @@ export function createSpeedReaderController(options = {}) {
         }
       }
 
-      if (ev.button === 2 && !ev.target?.closest?.(INTERACTIVE_IGNORE_SELECTOR)) {
-        startRightScrub(ev);
+      if (ev.button === 2 && card.contains(ev.target)) {
+        const now = Date.now();
+        ev.preventDefault();
+        ev.stopPropagation();
+        ev.stopImmediatePropagation();
+        if (now - lastRightActionAt >= 120) {
+          lastRightActionAt = now;
+          lockHandsFree();
+        }
         return;
       }
       if ((ev.button === 0 || ev.pointerType === "touch") && !card.contains(ev.target)) {
@@ -2264,12 +2434,27 @@ export function createSpeedReaderController(options = {}) {
       ) {
         if (
           ev.pointerType !== "touch" &&
+          (ev.button === 2 || (typeof ev.buttons === "number" && (ev.buttons & 2) !== 0))
+        ) {
+          const now = Date.now();
+          ev.preventDefault?.();
+          suppressContextMenuUntil = now + 2000;
+          if (now - lastRightActionAt >= 120) {
+            lastRightActionAt = now;
+            lockHandsFree();
+          }
+          return;
+        }
+        if (
+          ev.pointerType !== "touch" &&
           typeof ev.buttons === "number" &&
           (ev.buttons & 1) === 0
         ) {
           finishPointerGesture(ev);
           return;
         }
+        ev.preventDefault?.();
+        clearNativeSelection();
         const ws = active.wheelSession;
         const dx = ev.clientX - ws.originX;
         const dy = ev.clientY - ws.originY;
@@ -2281,12 +2466,14 @@ export function createSpeedReaderController(options = {}) {
 
         const vh = Math.max(240, win.innerHeight || doc.documentElement.clientHeight || 600);
         const prevSector = ws.sector;
-        const nextSector = resolveWheelSector(dx, dy, {
+        const rawSector = resolveWheelSector(dx, dy, {
           prevSector,
           isTouch: ws.isTouch,
           originY: ws.originY,
           viewportHeight: vh,
         });
+        // Pushing UP no longer locks (right-click locks hands-free instead)
+        const nextSector = rawSector === "up" ? "center" : rawSector;
         const wasScrub = prevSector === "left" || prevSector === "right";
         const isScrub = nextSector === "left" || nextSector === "right";
         ws.sector = nextSector;
@@ -2393,22 +2580,6 @@ export function createSpeedReaderController(options = {}) {
           return;
         }
 
-        // UP + release transitions directly into LOCKED with zero frame pause
-        if (sector === "up") {
-          active.latched = true;
-          active.holdPointerId = null;
-          active.state = "reading";
-          active.card.dataset.state = "reading";
-          suppressNextClickUntil = Date.now() + 450;
-          if (pausedForDown || (active.advanceTimer === null && active.advanceRafId === null)) {
-            scheduleCurrentUnitAdvance(1);
-          }
-          syncLatchUi();
-          renderStage();
-          emitStateChange();
-          return;
-        }
-
         // DOWN + release pauses on exact word and opens downward Controls drawer
         if (sector === "down") {
           setOverlayState("paused");
@@ -2416,7 +2587,7 @@ export function createSpeedReaderController(options = {}) {
           return;
         }
 
-        // Center or Left/Right scrub release -> PAUSED on exact landed word
+        // Center, Up, or Left/Right scrub release -> PAUSED on exact landed word
         setOverlayState("paused");
         return;
       }
@@ -2583,6 +2754,9 @@ export function createSpeedReaderController(options = {}) {
 
     doc.addEventListener("selectstart", onSelectStart, true);
     doc.addEventListener("dragstart", onDragStart, true);
+    doc.addEventListener("selectionchange", onSelectionChangeGuard, true);
+    doc.addEventListener("mousemove", onBlockMouseMoveSelection, true);
+    win.addEventListener("mousemove", onBlockMouseMoveSelection, true);
     doc.addEventListener("contextmenu", onOverlayContextMenu, true);
     doc.addEventListener("auxclick", onDocAuxClick, true);
     doc.addEventListener("mousedown", onDocMouseDown, true);
@@ -2599,6 +2773,9 @@ export function createSpeedReaderController(options = {}) {
     const cleanupListeners = () => {
       doc.removeEventListener("selectstart", onSelectStart, true);
       doc.removeEventListener("dragstart", onDragStart, true);
+      doc.removeEventListener("selectionchange", onSelectionChangeGuard, true);
+      doc.removeEventListener("mousemove", onBlockMouseMoveSelection, true);
+      win.removeEventListener("mousemove", onBlockMouseMoveSelection, true);
       doc.removeEventListener("contextmenu", onOverlayContextMenu, true);
       doc.removeEventListener("auxclick", onDocAuxClick, true);
       doc.removeEventListener("mousedown", onDocMouseDown, true);
@@ -2643,6 +2820,9 @@ export function createSpeedReaderController(options = {}) {
       surfaceTag: surfaceEl.tagName?.toLowerCase?.() || "p",
       surfaceTimestamp,
       surfaceObserver,
+      prevBodyUserSelect,
+      prevBodyWebkitUserSelect,
+      shadowLockStyle,
       card,
       fullText,
       spans,
@@ -2743,6 +2923,7 @@ export function createSpeedReaderController(options = {}) {
           clientY: holdClientY,
           latched: Boolean(latched),
         });
+        card.focus?.({ preventScroll: true });
       }
     } else {
       card.focus?.({ preventScroll: true });
@@ -2848,6 +3029,7 @@ export function createSpeedReaderController(options = {}) {
       const launchX = armState.curX;
       const launchY = armState.curY;
       cancelArming();
+      clearNativeSelection(surfaceSnapshot);
       suppressNextClickUntil = Date.now() + 800;
       openForElement(surfaceSnapshot, {
         startTokenIndex: hitSnapshot.tokenIndex,
@@ -2927,6 +3109,7 @@ export function createSpeedReaderController(options = {}) {
     pause() {
       if (active?.state === "reading") setOverlayState("paused");
     },
+    lock: lockHandsFree,
     toggleLatch,
     stepScrubUnits,
     copySourceText,

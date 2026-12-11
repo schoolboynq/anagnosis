@@ -5,10 +5,10 @@
   <line x1="330" y1="74" x2="330" y2="236" stroke="#edf3ef" stroke-opacity="0.1" stroke-dasharray="4 4"/>
   <line x1="154" y1="155" x2="506" y2="155" stroke="#edf3ef" stroke-opacity="0.1" stroke-dasharray="4 4"/>
 
-  <!-- UP spoke (Mint = Lock-In) -->
+  <!-- LOCK-IN (Mint = Right-Click) -->
   <rect x="234" y="24" width="192" height="44" rx="10" fill="#14262f" stroke="#a4dfc0" stroke-opacity="0.58"/>
-  <text x="330" y="44" text-anchor="middle" font-family="Consolas, monospace" font-size="12.5" font-weight="600" fill="#a4dfc0">↑ LOCK-IN</text>
-  <text x="330" y="60" text-anchor="middle" font-family="'Segoe UI', sans-serif" font-size="11" fill="#aabcb5">Push up + release · hands-free</text>
+  <text x="330" y="44" text-anchor="middle" font-family="Consolas, monospace" font-size="12.5" font-weight="600" fill="#a4dfc0">RIGHT-CLICK · LOCK-IN</text>
+  <text x="330" y="60" text-anchor="middle" font-family="'Segoe UI', sans-serif" font-size="11" fill="#aabcb5">Click RMB while holding · hands-free</text>
 
   <!-- DOWN spoke (Gold = Controls) -->
   <rect x="234" y="242" width="192" height="44" rx="10" fill="#14262f" stroke="#dcc68e" stroke-opacity="0.55"/>

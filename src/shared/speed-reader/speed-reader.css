@@ -22,9 +22,17 @@
 
 /* Suppress browser text selection across the document for the life of an active RSVP overlay */
 html.hl-rsvp-lock,
-html.hl-rsvp-lock * {
+html.hl-rsvp-lock body,
+html.hl-rsvp-lock *,
+html.hl-rsvp-lock *::before,
+html.hl-rsvp-lock *::after {
   -webkit-user-select: none !important;
+  -moz-user-select: none !important;
   user-select: none !important;
+}
+
+html.hl-rsvp-lock ::selection {
+  background: transparent !important;
 }
 
 /* Gently quiet underlying prose while RSVP overlay is mounted over it */

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="#install"><img src="https://img.shields.io/badge/version-0.12.0-a4dfc0?style=flat-square&labelColor=101c22" alt="Version 0.12.0"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/version-0.12.1-a4dfc0?style=flat-square&labelColor=101c22" alt="Version 0.12.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-dcc68e?style=flat-square&labelColor=101c22" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/offline-zero%20network%20%C2%B7%20zero%20telemetry-9cc6d8?style=flat-square&labelColor=101c22" alt="100% Offline">
   <a href="#option-1-chrome--edge-extension-standalone"><img src="https://img.shields.io/badge/Chrome%20%2F%20Edge-MV3%20Standalone-a4dfc0?style=flat-square&labelColor=101c22" alt="Chrome / Edge MV3"></a>
@@ -32,14 +32,14 @@ Choose either standalone install — or run both together (when both are install
 | **Platforms** | Windows, macOS, Linux, ChromeOS | Windows 10 / 11 (x64) | Debian, Ubuntu, Fedora, Arch, Mint (`x86_64` & `arm64`) |
 | **Where it works** | Any web page + built-in Scratchpad Reader tab | System-wide: web pages **and** desktop harnesses | System-wide (X11 hold + hotkey, Wayland instant IPC shortcut) + full Reader Window |
 | **Desktop app required?** | **No — 100% standalone** | Self-contained single `.exe` (bundles extension) | `.deb` or portable `.tar.gz` (bundles extension) |
-| **Download** | [`Anagnosis-Chrome-Extension-0.12.0.zip`](dist/anagnosis-chrome-ext/Anagnosis-Chrome-Extension-0.12.0.zip) | [`Anagnosis-Setup-0.12.0-win-x64.exe`](dist/speed-reader-win/Anagnosis-Setup-0.12.0-win-x64.exe) | [`anagnosis_0.12.0_all.deb`](dist/speed-reader-linux/anagnosis_0.12.0_all.deb) · [`Anagnosis-0.12.0-linux.tar.gz`](dist/speed-reader-linux/Anagnosis-0.12.0-linux.tar.gz) |
+| **Download** | [`Anagnosis-Chrome-Extension-0.12.1.zip`](dist/anagnosis-chrome-ext/Anagnosis-Chrome-Extension-0.12.1.zip) | [`Anagnosis-Setup-0.12.1-win-x64.exe`](dist/speed-reader-win/Anagnosis-Setup-0.12.1-win-x64.exe) | [`anagnosis_0.12.1_all.deb`](dist/speed-reader-linux/anagnosis_0.12.1_all.deb) · [`Anagnosis-0.12.1-linux.tar.gz`](dist/speed-reader-linux/Anagnosis-0.12.1-linux.tar.gz) |
 | **Checksum receipt** | [`extension-receipt.json`](dist/anagnosis-chrome-ext/extension-receipt.json) | [`installer-receipt.json`](dist/speed-reader-win/installer-receipt.json) | [`linux-receipt.json`](dist/speed-reader-linux/linux-receipt.json) |
 
 ### Option 1: Chrome / Edge Extension (Standalone)
 
 Works in Google Chrome, Microsoft Edge, Brave, Arc, and Vivaldi with zero desktop app required. See [`extension/README.md`](extension/README.md) for full details.
 
-1. Download [`dist/anagnosis-chrome-ext/Anagnosis-Chrome-Extension-0.12.0.zip`](dist/anagnosis-chrome-ext/Anagnosis-Chrome-Extension-0.12.0.zip) and unzip it to a folder you want to keep.
+1. Download [`dist/anagnosis-chrome-ext/Anagnosis-Chrome-Extension-0.12.1.zip`](dist/anagnosis-chrome-ext/Anagnosis-Chrome-Extension-0.12.1.zip) and unzip it to a folder you want to keep.
 2. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
 3. Click **Load unpacked** and select the unzipped folder.
 
@@ -49,7 +49,7 @@ The extension activates automatically on already-open tabs right after installat
 
 Runs silently in the Windows System Tray (toggleable auto-start with Windows, per-user install under `%LOCALAPPDATA%\Programs\Anagnosis`, no admin rights required).
 
-1. Download and run [`dist/speed-reader-win/Anagnosis-Setup-0.12.0-win-x64.exe`](dist/speed-reader-win/Anagnosis-Setup-0.12.0-win-x64.exe).
+1. Download and run [`dist/speed-reader-win/Anagnosis-Setup-0.12.1-win-x64.exe`](dist/speed-reader-win/Anagnosis-Setup-0.12.1-win-x64.exe).
 2. Leave **"Also install the Chrome / Edge browser extension at the same time"** checked if you want native in-page highlighting too — setup detects Chrome, Edge, or Brave, copies the extension folder path to your clipboard, and opens `chrome://extensions` with a 3-click guided finish card.
 3. Hold any word still for 2 seconds in a browser, editor, terminal, or chat app — or press `Alt+Shift+R` — to launch the frameless topmost pop-up right over what you are reading.
 
@@ -58,7 +58,7 @@ Runs silently in the Windows System Tray (toggleable auto-start with Windows, pe
 Silent install is also supported (pass `--no-extension` to opt out, or `--install-extension --open-browser --browser=chrome` to also launch the browser extensions page):
 
 ```powershell
-.\Anagnosis-Setup-0.12.0-win-x64.exe --silent --launch
+.\Anagnosis-Setup-0.12.1-win-x64.exe --silent --launch
 ```
 
 ### Option 3: Linux Desktop & Tray App
@@ -68,14 +68,14 @@ Native offline GTK3 + WebKit2GTK (`4.1` with automatic `4.0` fallback) desktop r
 **Debian / Ubuntu / Pop!\_OS / Linux Mint (`.deb`):**
 
 ```sh
-sudo apt install ./dist/speed-reader-linux/anagnosis_0.12.0_all.deb
+sudo apt install ./dist/speed-reader-linux/anagnosis_0.12.1_all.deb
 ```
 
 **Any Linux distro — per-user install under `~/.local` (no `sudo` required):**
 
 ```sh
-tar -xzf Anagnosis-0.12.0-linux.tar.gz
-cd anagnosis-0.12.0-linux
+tar -xzf Anagnosis-0.12.1-linux.tar.gz
+cd anagnosis-0.12.1-linux
 ./install.sh
 ```
 
@@ -101,10 +101,10 @@ cd anagnosis-0.12.0-linux
 | --- | --- | --- |
 | **Start reading** | Hold left button still `2 s` on a word | Quiet mint charging bar from `400 ms` → pops up reading from that exact word *(moving earlier clicks/selects text normally)* |
 | **Instant start** | `Alt+Shift+R` *(or right-click in Chrome/Edge)* | Pops up reader for active selection, text under cursor, main article, or clipboard |
-| **While holding (4-way wheel)** | Push `↑` + release | **Lock-In** hands-free reading *(mint at rest)* |
-| **While holding (4-way wheel)** | Pull `↓` + release | Pause + open downward **Controls drawer** |
-| **While holding (4-way wheel)** | Drag `←` / `→` | Live gold word-by-word scrub (`~1 word / 4 px`, return to center resumes) |
-| **While holding (4-way wheel)** | Release in center | Pause on the current word |
+| **While holding** | **Right-click** | **Lock-In** hands-free reading *(mint at rest; suppresses context menu and blocks text selection)* |
+| **While holding** | Pull `↓` + release | Pause + open downward **Controls drawer** |
+| **While holding** | Drag `←` / `→` | Live gold word-by-word scrub (`~1 word / 4 px`, return to center resumes; text highlighting blocked) |
+| **While holding** | Release without locking | Pause on the current word |
 | **While reading / locked** | Scroll wheel / `↑` `↓` | Tune sticky WPM (`±25 WPM` per detent, `Shift` = `±10 WPM`, saved automatically) |
 | **While locked** | `Space` / first outside click / `Esc` | `Space` toggles lock · first click anywhere pauses & swallows · second outside click or `Esc` dismisses |
 | **While paused** | Scroll over card / right-drag / `←` `→` | Step `±1 word` (`Shift + ←/→` steps `±10`), drag progress rail, or click `◇` for Controls |

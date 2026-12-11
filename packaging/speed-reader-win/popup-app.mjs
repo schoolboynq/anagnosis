@@ -236,6 +236,12 @@ export function mountPopupHost({
       return;
     }
 
+    if (msg.type === "globalRightClickLock") {
+      controller.lock?.();
+      reportState();
+      return;
+    }
+
     if (msg.type === "globalPointerMove") {
       const dx = (Number(msg.screenX) || 0) - screenOriginX;
       const dy = (Number(msg.screenY) || 0) - screenOriginY;

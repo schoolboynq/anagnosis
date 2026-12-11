@@ -234,9 +234,28 @@ test("popup host bridge drives global 4-way wheel, sticky WPM, controls drawer, 
   });
 
   assert.equal(host.getState().currentUnit.display, "speed");
+  // Pushing UP + releasing must NOT lock anymore (pauses instead)
   host.handleHostMessage({ type: "globalPointerMove", screenX: 600, screenY: 340 });
   host.handleHostMessage({ type: "globalPointerUp", screenX: 600, screenY: 340, canceled: false });
+  assert.equal(host.getState().latched, false);
+  assert.equal(host.getState().state, "paused");
+
+  // Re-open engaged and lock via right-click
+  host.handleHostMessage({
+    type: "open",
+    text,
+    charOffset: text.indexOf("speed"),
+    speaker: "VS Code",
+    autoHold: true,
+    latched: false,
+    holdScreenX: 600,
+    holdScreenY: 400,
+    monitorTop: 0,
+    monitorBottom: 1080,
+  });
+  host.handleHostMessage({ type: "globalRightClickLock" });
   assert.equal(host.getState().latched, true);
+  assert.equal(host.getState().state, "reading");
 
   host.handleHostMessage({ type: "globalWheel", deltaY: -120, deltaX: 0, shiftKey: false });
   assert.equal(host.getState().settings.wpm, 325);
@@ -246,6 +265,19 @@ test("popup host bridge drives global 4-way wheel, sticky WPM, controls drawer, 
 
   host.handleHostMessage({ type: "dismiss" });
   assert.equal(host.getState().open, false);
+});
+
+test("Windows global hooks lock on right-click and block mouse-move text highlighting", () => {
+  const hookSrc = readFileSync(resolve(root, "packaging/speed-reader-win/GlobalInputHooks.cs"), "utf8");
+  assert.ok(hookSrc.includes("EngagedRightClickLock"));
+  assert.ok(hookSrc.includes("WM_RBUTTONUP"));
+  assert.ok(hookSrc.includes("WM_CANCELMODE"));
+  assert.ok(hookSrc.includes("_swallowNextLButtonUp"));
+  assert.ok(hookSrc.includes("_swallowNextRButtonUp"));
+  const compSrc = readFileSync(resolve(root, "src/shared/speed-reader/speed-reader-component.mjs"), "utf8");
+  assert.ok(compSrc.includes("selectionchange"));
+  assert.ok(compSrc.includes("onBlockMouseMoveSelection"));
+  assert.ok(compSrc.includes("lockHandsFree"));
 });
 
 test("extension manifest declares standalone MV3 background, commands, and resources", () => {

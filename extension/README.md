@@ -6,7 +6,7 @@ Works on **Windows, macOS, Linux, and ChromeOS** in Google Chrome, Microsoft Edg
 
 ## Install (standalone, 30 seconds)
 
-1. Download [`Anagnosis-Chrome-Extension-0.12.0.zip`](../dist/anagnosis-chrome-ext/Anagnosis-Chrome-Extension-0.12.0.zip) and unzip it anywhere you want to keep it.
+1. Download [`Anagnosis-Chrome-Extension-0.12.1.zip`](../dist/anagnosis-chrome-ext/Anagnosis-Chrome-Extension-0.12.1.zip) and unzip it anywhere you want to keep it.
 2. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
 3. Click **Load unpacked** and select the unzipped folder.
 
