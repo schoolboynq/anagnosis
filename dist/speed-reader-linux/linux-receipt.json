@@ -11,18 +11,18 @@
   "requiresNetwork": false,
   "backgroundTrayHost": true,
   "browserExtensionBundled": true,
-  "sourceCommit": "c3f08eaba7e5ca49e774f7eaef4ec15b28117eee",
+  "sourceCommit": "d3292fb9a26de874a6ef7a48d05690dff6d6d78e",
   "sourceDirty": false,
   "packages": {
     "tarGz": {
       "fileName": "Anagnosis-0.12.0-linux.tar.gz",
-      "bytes": 318496,
-      "sha256": "c1897745972cb4c3de0e0f540a1f6513154d6083de007c75e8dd1321c5488c8d"
+      "bytes": 318658,
+      "sha256": "916ddd75d9765d5352a399e34407700421b09114508dba760d5a3978b8aa05d0"
     },
     "deb": {
       "fileName": "anagnosis_0.12.0_all.deb",
-      "bytes": 317578,
-      "sha256": "c42273821aef3a7af4e26c4a0b688b96e43e8e3d1e3c8f66ca792a2bbbcb2a6a"
+      "bytes": 317718,
+      "sha256": "852b3b9aead43dd7fef9458a9cb8c6ef6ecde4688902cf630f68e4ea19cd5780"
     }
   }
 }
